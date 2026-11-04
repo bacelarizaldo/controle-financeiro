@@ -223,6 +223,11 @@
   .chip.perda{border-color:transparent;background:#F6E5E1;color:var(--red)}
   .venc.alerta{color:var(--red)}
   .venc{font-size:12px;color:var(--muted)}
+  .so-sm{display:none}
+  .venc-sm{margin-top:3px;white-space:nowrap}
+  #app .inline-dia{width:38px;text-align:center;padding:3px 4px;margin-left:2px;border:1px solid #E1E2DD;border-radius:var(--radius-sm);background:rgba(255,255,255,.7);color:inherit;font:inherit;font-variant-numeric:tabular-nums;transition:border-color .15s,box-shadow .15s}
+  #app .inline-dia:hover{border-color:#B9BFBC;background:#fff}
+  #app .inline-dia:focus{border-color:var(--ink);background:#fff;outline:none;box-shadow:var(--ring)}
 
   #app .inline-val{border:1px solid transparent;background:transparent;width:104px;text-align:right;padding:5px 8px;border-radius:var(--radius-sm);font-family:var(--serif);font-variant-numeric:tabular-nums;font-size:15px;transition:border-color .15s,box-shadow .15s}
   .inline-val:hover{border-color:var(--rule);background:#fff}
@@ -360,6 +365,7 @@
     .mesnav h1{font-size:20px;min-width:140px}
     #app .w-val{width:106px}
     .hide-sm{display:none}
+    .so-sm{display:block}
     section{padding:18px 16px 16px;border-radius:var(--radius-md)}
     .hero{padding:22px 18px 20px;border-radius:var(--radius-md)}
     .hero-grid{gap:14px 22px}
@@ -686,6 +692,8 @@
   #app .inline-val[data-edit],#app .inline-val[data-jedit],#app .inline-val[data-receb]{background-color:var(--campo);border-color:var(--campo-borda);color:var(--ink)}
   #app .inline-val[data-edit]:hover,#app .inline-val[data-jedit]:hover,#app .inline-val[data-receb]:hover,
   #app .inline-val[data-edit]:focus,#app .inline-val[data-jedit]:focus,#app .inline-val[data-receb]:focus{background-color:#2A3132;border-color:#4A5354}
+  #app .inline-dia{background:var(--campo);border-color:var(--campo-borda)}
+  #app .inline-dia:hover,#app .inline-dia:focus{background:#2A3132;border-color:#4A5354}
   #app select.mini:hover{background:var(--campo)}
   /* hero e cartões */
   .hero{background:#161B1C;border:1px solid #232A2B}
@@ -2221,9 +2229,10 @@
     h+='<table><thead><tr><th>Conta</th><th class="hide-sm">Categoria</th><th class="hide-sm">Vencimento</th><th class="r">Valor</th><th class="c">Situação</th><th></th></tr></thead><tbody>';
     m.fixas.slice().sort(function(a,b){return a.dia-b.dia;}).forEach(function(f){
       var st=statusFixa(f), rot=st==='pago'?'Pago':(st==='vencido'?'Venceu':'A pagar');
-      h+='<tr><td><span class="nome">'+esc(f.nome)+'</span></td>';
+      var diaInp=function(){ return '<input class="inline-dia" data-diaedit="fixa" data-id="'+f.id+'" value="'+(+f.dia||'')+'" inputmode="numeric" maxlength="2" aria-label="Dia do vencimento de '+esc(f.nome)+'" title="Alterar o dia do vencimento">'; };
+      h+='<tr><td><span class="nome">'+esc(f.nome)+'</span><span class="so-sm venc-sm venc'+(st==='vencido'?' alerta':'')+'">vence dia '+diaInp()+'</span></td>';
       h+='<td class="hide-sm">'+catSelect('fixa',f.id,f.categoria)+'</td>';
-      h+='<td class="hide-sm venc'+(st==='vencido'?' alerta':'')+'">dia '+f.dia+'</td>';
+      h+='<td class="hide-sm venc'+(st==='vencido'?' alerta':'')+'">dia '+diaInp()+'</td>';
       h+='<td class="r"><input class="inline-val" data-edit="fixa" data-id="'+f.id+'" value="'+money(f.valor)+'"></td>';
       h+='<td class="c"><button class="chip '+st+'" data-toggle="'+f.id+'">'+rot+'</button></td>';
       h+='<td class="r" style="width:34px"><button class="del" data-del="fixa" data-id="'+f.id+'" aria-label="Remover">×</button></td></tr>';
@@ -2858,6 +2867,34 @@
         }
         render();
       }
+      return;
+    }
+    if(el.dataset.diaedit==='fixa'){
+      var idd=el.dataset.id, nd=parseInt(String(el.value).replace(/\D/g,''),10);
+      try{ var frescoD=await sget(keyMes(mesId)); if(frescoD) mes=frescoD; }catch(e){}
+      var alvod=mes.fixas.filter(function(x){return x.id===idd;})[0];
+      if(!alvod){ render(); return; }
+      if(!(nd>=1&&nd<=31)){ toast('O dia do vencimento precisa ser de 1 a 31.'); render(); return; }
+      if(nd===+alvod.dia){ render(); return; }
+      alvod.dia=nd;
+      await salvar(); render();
+      var tpld=alvod.refId?cfg.contasFixas.filter(function(x){return x.id===alvod.refId;})[0]:null;
+      if(tpld){
+        var escd=await perguntarEscopo('Novo vencimento de '+alvod.nome+': dia '+nd,
+          'Valer só para '+nomeMesCurto(mesId)+', ou também para os meses seguintes? Meses anteriores não mudam.');
+        if(escd==='futuro'){
+          tpld.dia=nd; await sset(KEY_CFG,cfg);
+          for(var md=0;md<meses.length;md++){
+            if(meses[md]<=mesId) continue;
+            var mfd=await sget(keyMes(meses[md])); if(!mfd) continue;
+            var alterouD=false;
+            (mfd.fixas||[]).forEach(function(x){ if(x.refId===alvod.refId){ x.dia=nd; alterouD=true; } });
+            if(alterouD) await sset(keyMes(meses[md]),mfd);
+          }
+          toast('Vencimento atualizado a partir de '+nomeMesCurto(mesId)+'.');
+        }else toast('Vencimento alterado só em '+nomeMesCurto(mesId)+'.');
+      }
+      render();
       return;
     }
     if(el.dataset.catedit){
