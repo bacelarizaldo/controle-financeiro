@@ -30,6 +30,33 @@ function promptExtracao(mes) {
     'Responda APENAS com um array JSON, sem texto antes ou depois, sem markdown, sem crase. Exemplo: [{"data":"2026-08-12","tipo":"compra","descricao":"Posto Shell","valor":180.5,"categoria":"Transporte"},{"data":"2026-08-13","tipo":"estorno","descricao":"Renner","valor":200,"categoria":"Vestuário"},{"data":"2026-08-15","tipo":"pagamento","descricao":"Pagamento antecipado da fatura","valor":1000,"categoria":"Outros"},{"data":"2026-08-14","descricao":"Magazine Luiza","valor":399,"valor_total":399,"parcela_atual":1,"parcela_total":2,"categoria":"Casa","tipo":"compra"}]';
 }
 
+// Traduz o erro da API da Anthropic numa mensagem clara para a tela.
+// config=true: problema de configuração (chave, crédito, modelo) — tentar
+// de novo não resolve, precisa mexer na Vercel ou no console da Anthropic.
+function erroAnthropic(status, erro) {
+  const tipo = erro && erro.type;
+  const motivo = String((erro && erro.message) || '');
+  if (status === 401 || tipo === 'authentication_error') {
+    return { config: true, mensagem: 'A chave da API da Anthropic foi recusada. Confira a ANTHROPIC_API_KEY na Vercel e faça redeploy.' };
+  }
+  if (status === 403 || tipo === 'permission_error') {
+    return { config: true, mensagem: 'A chave da API da Anthropic não tem permissão para ler imagens. Confira a ANTHROPIC_API_KEY na Vercel.' };
+  }
+  if (/credit balance|billing/i.test(motivo)) {
+    return { config: true, mensagem: 'A conta da API da Anthropic está sem crédito. Adicione crédito no console da Anthropic.' };
+  }
+  if (status === 404 || tipo === 'not_found_error') {
+    return { config: true, mensagem: 'O modelo configurado para ler os prints não existe. Confira a ANTHROPIC_MODEL na Vercel.' };
+  }
+  if (status === 429 || tipo === 'rate_limit_error') {
+    return { config: false, mensagem: 'Muitas leituras seguidas na API da Anthropic. Espere um minuto e tente de novo.' };
+  }
+  if (status === 529 || tipo === 'overloaded_error') {
+    return { config: false, mensagem: 'A API da Anthropic está sobrecarregada agora. Tente de novo em alguns minutos.' };
+  }
+  return { config: false, mensagem: 'A API da Anthropic respondeu erro ' + status + (motivo ? ': ' + motivo : '') + '.' };
+}
+
 module.exports = async function handler(req, res) {
   if (!exigirAuth(req, res)) return;
   // A resposta pode conter informação financeira extraída da fatura; não cachear.
@@ -83,10 +110,13 @@ module.exports = async function handler(req, res) {
       })
     });
 
-    const data = await upstream.json();
+    const data = await upstream.json().catch(() => null);
     if (!upstream.ok) {
-      const motivo = data && data.error && data.error.message;
-      res.status(upstream.status).json({ error: motivo || ('A API da Anthropic respondeu erro ' + upstream.status + '.') });
+      // Nunca repassa o status da Anthropic: um 401 dela (chave recusada)
+      // seria lido pelo app como "sessão expirada" do nosso login.
+      const erro = erroAnthropic(upstream.status, data && data.error);
+      console.error('read-receipt: Anthropic respondeu', upstream.status, data && data.error && data.error.type, data && data.error && data.error.message);
+      res.status(502).json({ error: erro.mensagem, origem: 'anthropic', config: erro.config });
       return;
     }
     // Devolve só o texto da resposta, que é o que o app usa.

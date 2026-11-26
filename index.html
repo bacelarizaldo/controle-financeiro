@@ -1065,7 +1065,7 @@
       if(resp.status===401) motivo='Sessão expirada — entre de novo.';
       else if(resp.status===413) motivo='Imagem grande demais para enviar.';
       var err=new Error(motivo||('O servidor respondeu erro '+resp.status+'.'));
-      err.status=resp.status; throw err;
+      err.status=resp.status; err.config=!!(data&&data.config); throw err;
     }
     var txt=((data&&data.content)||[]).filter(function(b){return b.type==='text';}).map(function(b){return b.text;}).join('\n');
     txt=txt.replace(/```json/g,'').replace(/```/g,'').trim();
@@ -1234,7 +1234,7 @@
 
   async function processarImagens(arquivos){
     var limiteArquivos=6, maxOriginal=8*1024*1024;
-    var lista=arquivos.slice(0,limiteArquivos), extraidos=[], falhas=[], ultimoErro='';
+    var lista=arquivos.slice(0,limiteArquivos), extraidos=[], falhas=[], ultimoErro='', erroConfig=false;
     if(arquivos.length>limiteArquivos) toast('Vou ler os primeiros '+limiteArquivos+' prints.');
     arquivos=null;
     imp.carregando=true; imp.erro=null; imp.itens=null; imp.progresso={atual:0,total:lista.length}; render();
@@ -1250,15 +1250,18 @@
       }catch(e){
         falhas.push(arquivo.name||('print '+(i+1)));
         ultimoErro=e&&e.message==='arquivo grande'?'arquivo maior que 8 MB':(e&&e.message)||'';
+        // chave/crédito/modelo com problema: os outros prints falhariam igual
+        if(e&&e.config){ erroConfig=true; break; }
       }
       finally{ lista[i]=null; arquivo=null; }
     }
+    for(var k=0;k<lista.length;k++) lista[k]=null;
     imp.itens=normalizar(extraidos);
     imp.itens.forEach(function(i){ if(itemJaLancado(i)) i.usar=false; });
     imp.carregando=false; imp.progresso=null;
     if(!imp.itens.length){
       imp.itens=null;
-      imp.erro=falhas.length?'Não consegui ler o print'+(ultimoErro?' ('+ultimoErro+')':'')+'. Tente de novo; o arquivo não foi salvo.':'Não encontrei compras neste print. Tente enviar novamente — telas com linhas de estabelecimento e valor em R$ são aceitas.';
+      imp.erro=erroConfig?'Não consegui ler o print: '+ultimoErro:falhas.length?'Não consegui ler o print'+(ultimoErro?' ('+ultimoErro+')':'')+'. Tente de novo; o arquivo não foi salvo.':'Não encontrei compras neste print. Tente enviar novamente — telas com linhas de estabelecimento e valor em R$ são aceitas.';
     }
     else if(falhas.length) imp.erro='Não consegui ler: '+falhas.join(', ')+'. Os demais lançamentos foram mantidos para revisão.';
     render();
