@@ -1063,8 +1063,11 @@
   };
 })();
 </script>
+<script src="calculos.js"></script>
 <script>
 (function(){
+  // cálculos puros ficam em calculos.js (testados em test/)
+  var parseNum=Calc.parseNum, arred2=Calc.arred2, proxId=Calc.proxId, antId=Calc.antId, somaMesesData=Calc.somaMesesData, detectaParcela=Calc.detectaParcela, nomeSemParcela=Calc.nomeSemParcela, parcelaDoTexto=Calc.parcelaDoTexto, parcelasFuturas=Calc.parcelasFuturas, chaveDesc=Calc.chaveDesc, mesmoGasto=Calc.mesmoGasto, gastoRepetido=Calc.gastoRepetido, totConta=Calc.totConta, pagamentosDoCartao=Calc.pagamentosDoCartao, totPagoCartao=Calc.totPagoCartao, faltaFatura=Calc.faltaFatura, recebidoJob=Calc.recebidoJob, abertoJob=Calc.abertoJob, statusJob=Calc.statusJob, totJobs=Calc.totJobs, resumoJobs=Calc.resumoJobs, pagasFin=Calc.pagasFin, faltamFin=Calc.faltamFin, restaFin=Calc.restaFin;
   var BRL=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
   function money(n){ return BRL.format(n||0); }
   var valoresOcultos=false;
@@ -1075,14 +1078,6 @@
       ?'<path d="M17.9 17.9A10.7 10.7 0 0 1 12 19C5.6 19 2 12 2 12a18.5 18.5 0 0 1 5-5.9"/><path d="M9.9 4.2A10 10 0 0 1 12 4c6.4 0 10 7 10 7a18.6 18.6 0 0 1-2.2 3.2"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/>'
       :'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
     return '<button type="button" class="hero-olho" data-act="toggle-valores" aria-pressed="'+valoresOcultos+'" aria-label="'+rot+'" title="'+rot+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ico+'</svg></button>';
-  }
-  function parseNum(s){
-    if(typeof s==='number') return s;
-    if(!s) return 0;
-    s=String(s).replace(/[^\d,.-]/g,'');
-    if(s.indexOf(',')>-1){ s=s.replace(/\./g,'').replace(',','.'); }
-    else if(/^-?\d{1,3}(\.\d{3})+$/.test(s)){ s=s.replace(/\./g,''); }
-    var v=parseFloat(s); return isNaN(v)?0:v;
   }
   function celulaCSV(c){
     var t=String(c==null?'':c);
@@ -1131,8 +1126,6 @@
   var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
   function nomeMes(id){ var p=id.split('-'); return MESES[+p[1]-1]+' de '+p[0]; }
   function nomeMesCurto(id){ var p=id.split('-'); return MESES[+p[1]-1]; }
-  function proxId(id){ var p=id.split('-'),y=+p[0],m=+p[1]+1; if(m>12){m=1;y++;} return y+'-'+String(m).padStart(2,'0'); }
-  function antId(id){ var p=id.split('-'),y=+p[0],m=+p[1]-1; if(m<1){m=12;y--;} return y+'-'+String(m).padStart(2,'0'); }
   function hojeId(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function dataCurta(d){ if(!d) return ''; var p=d.split('-'); return p[2]+'/'+p[1]; }
@@ -1375,7 +1368,6 @@
   function totDespesas(m){ return totFixas(m)+totLanc(m); }
   function sobra(m){ return totEntradas(m)-totDespesas(m); }
   function faltaPagar(m){ return m.fixas.filter(function(f){return !f.pago;}).reduce(function(a,f){return a+(+f.valor||0);},0); }
-  function totConta(m,cid){ return m.lancamentos.filter(function(l){return l.conta===cid;}).reduce(function(a,l){return a+(+l.valor||0);},0); }
   function nomeConta(id){ var c=cfg.contas.filter(function(x){return x.id===id;})[0]; return c?c.nome:id; }
   function tipoConta(id){ var c=cfg.contas.filter(function(x){return x.id===id;})[0]; return c?c.tipo:'pix'; }
   function secaoMesAberta(chave){ return !!secoesMesAbertas[chave]; }
@@ -1435,54 +1427,6 @@
     return arr;
   }
 
-  var RX_PARCELA=/\(?\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\)?\s*$/;
-  function detectaParcela(desc){
-    var m=String(desc||'').match(RX_PARCELA);
-    if(!m) return null;
-    var atual=+m[1], total=+m[2];
-    if(!atual||!total||atual>total||total>60) return null;
-    return {atual:atual,total:total};
-  }
-  function nomeSemParcela(desc){ return String(desc||'').replace(RX_PARCELA,'').trim(); }
-  // formatos por extenso que a IA às vezes deixa na descrição: "Parcela 1 de 2", "Parc. 01/02", "1 de 2", "em 3x"
-  var RX_PARCELA_EXT=/[\s\-–—·,]*\(?\s*(?:parcelas?|parc\.?)?\s*(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})\s*\)?\s*$/i;
-  var RX_PARCELA_X=/[\s\-–—·,]*\(?\s*(?:em\s*)?(\d{1,2})\s*x\s*\)?\s*$/i;
-  function parcelaDoTexto(desc){
-    var t=String(desc||''), m=t.match(RX_PARCELA_EXT);
-    if(m){ var a=+m[1], b=+m[2]; if(a&&b&&a<=b&&b>1&&b<=60) return {atual:a,total:b,nome:t.replace(RX_PARCELA_EXT,'').trim()}; }
-    m=t.match(RX_PARCELA_X);
-    if(m){ var n=+m[1]; if(n>1&&n<=60) return {atual:1,total:n,nome:t.replace(RX_PARCELA_X,'').trim()}; }
-    return null;
-  }
-  function arred2(v){ return Math.round((+v||0)*100)/100; }
-
-  // ---------- gastos repetidos ----------
-  // mesmo cartão + mesmo valor + mesma descrição (sem acento/caixa/pontuação).
-  // Parcelas comparam o número da parcela (a data pode variar entre fatura e
-  // parcela propagada); compras à vista comparam a data.
-  function chaveDesc(desc){
-    return nomeSemParcela(desc).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-  }
-  function mesmoGasto(a,b){
-    if(a.conta!==b.conta) return false;
-    if(Math.abs((+a.valor||0)-(+b.valor||0))>=0.005) return false;
-    if(chaveDesc(a.descricao)!==chaveDesc(b.descricao)) return false;
-    var pa=detectaParcela(a.descricao), pb=detectaParcela(b.descricao);
-    if(pa||pb) return !!pa&&!!pb&&pa.atual===pb.atual&&pa.total===pb.total;
-    return (a.data||'')===(b.data||'');
-  }
-  function gastoRepetido(lista,g){ return lista.some(function(l){ return mesmoGasto(l,g); }); }
-
-  function somaMesesData(d,n){
-    var p=String(d||'').split('-'); if(p.length<3) return d;
-    var y=+p[0], mo=+p[1]+n, dia=+p[2];
-    while(mo>12){ mo-=12; y++; }
-    while(mo<1){ mo+=12; y--; }
-    var ultimoDia=new Date(y,mo,0).getDate();
-    dia=Math.min(dia,ultimoDia);
-    return y+'-'+String(mo).padStart(2,'0')+'-'+String(dia).padStart(2,'0');
-  }
-
   async function mesGarantido(id){
     var m=await sget(keyMes(id));
     if(!m){
@@ -1496,24 +1440,20 @@
   // gera nos meses seguintes as parcelas que ainda faltam (atual+1 até total),
   // mantendo o mesmo cartão/categoria/valor e avançando a data mês a mês.
   async function propagarParcelas(base,pc){
-    if(!pc||pc.total<=1||pc.atual>=pc.total) return 0;
-    var nomeBase=nomeSemParcela(base.descricao);
-    var id=mesId, criadas=0;
-    for(var i=pc.atual+1;i<=pc.total;i++){
-      id=proxId(id);
-      var mm=await mesGarantido(id);
-      var descNova=nomeBase+' ('+i+'/'+pc.total+')';
-      if(gastoRepetido(mm.lancamentos,{conta:base.conta,descricao:descNova,valor:base.valor})) continue;
+    var futuras=parcelasFuturas(base,pc,mesId), criadas=0;
+    for(var k=0;k<futuras.length;k++){
+      var f=futuras[k], mm=await mesGarantido(f.mes);
+      if(gastoRepetido(mm.lancamentos,{conta:base.conta,descricao:f.descricao,valor:base.valor})) continue;
       mm.lancamentos.push({
         id:uid(),
-        data:somaMesesData(base.data,i-pc.atual),
-        descricao:descNova,
+        data:f.data,
+        descricao:f.descricao,
         categoria:base.categoria,
         valor:base.valor,
         conta:base.conta,
         parcelado:true
       });
-      await sset(keyMes(id),mm);
+      await sset(keyMes(f.mes),mm);
       criadas++;
     }
     return criadas;
@@ -1631,8 +1571,6 @@
     var v=i.tipo==='estorno'?-Math.abs(+i.valor||0):i.valor;
     return gastoRepetido(mes.lancamentos,{conta:imp.conta,data:i.data,descricao:i.descricao,valor:v});
   }
-  function pagamentosDoCartao(m,cid){ return (m.pagamentosFatura||[]).filter(function(p){return p.conta===cid;}); }
-  function totPagoCartao(m,cid){ return pagamentosDoCartao(m,cid).reduce(function(a,p){return a+(+p.valor||0);},0); }
 
   var TIPOS=[{id:'recorrente',rot:'Recorrente'},{id:'avulso',rot:'Avulso'},{id:'freela',rot:'Freela'}];
   function tipoJob(j){ return TIPOS.filter(function(t){return t.id===j.tipo;})[0]?j.tipo:'avulso'; }
@@ -1640,15 +1578,7 @@
 
   // ---------- faturamento ----------
   function jobsDoMes(id){ return jobs.filter(function(j){return j.mes===id;}); }
-  function totJobsMes(id){ return jobsDoMes(id).reduce(function(a,j){return a+(+j.valor||0);},0); }
-  function recebidoJob(j){ return +j.recebido||0; }
-  function abertoJob(j){ return Math.max((+j.valor||0)-recebidoJob(j),0); }
-  function statusJob(j){
-    var r=recebidoJob(j);
-    if(r<=0) return {k:'apagar',rot:'A receber'};
-    if(r+0.005<(+j.valor||0)) return {k:'apagar',rot:'Parcial'};
-    return {k:'pago',rot:'Recebido'};
-  }
+  function totJobsMes(id){ return totJobs(jobsDoMes(id)); }
   function mesesDoAno(ano){
     var out=[]; for(var i=1;i<=12;i++) out.push(ano+'-'+String(i).padStart(2,'0')); return out;
   }
@@ -1671,8 +1601,7 @@
     var ano=mesId.slice(0,4);
     var doMes=jobsDoMes(mesId).slice().sort(function(a,b){return (a.data||'').localeCompare(b.data||'')||a.cliente.localeCompare(b.cliente);});
     var totMes=totJobsMes(mesId);
-    var recMes=doMes.reduce(function(a,j){return a+recebidoJob(j);},0);
-    var abertoMes=totMes-recMes;
+    var resJ=resumoJobs(doMes), recMes=resJ.recebido, abertoMes=resJ.aberto;
 
     var mm=mesesDoAno(ano);
     var porMes=mm.map(function(id){ return totJobsMes(id); });
@@ -1798,9 +1727,6 @@
   }
 
   // ---------- financiamentos ----------
-  function pagasFin(f){ return Math.min(Math.max(+f.pagas||0,0),+f.total||0); }
-  function faltamFin(f){ return Math.max((+f.total||0)-pagasFin(f),0); }
-  function restaFin(f){ return faltamFin(f)*(+f.valor||0); }
   function terminoFin(f){
     var n=faltamFin(f); if(!n) return 'quitado';
     var d=new Date(), m=d.getMonth()+n, y=d.getFullYear()+Math.floor(m/12);
@@ -2355,7 +2281,7 @@
       h+='<section class="cartao-col"><h2><button type="button" class="cartao-head c-'+c.id+'" data-toggle-card="'+keyC+'" aria-expanded="'+abertoC+'">';
       h+='<span class="ch-nome">'+esc(c.nome)+'<span class="chev'+(abertoC?' aberto':'')+'">›</span></span>';
       h+='<span class="ch-total">'+moneyExib(totConta(m,c.id))+'</span>';
-      if(pgC) h+='<small class="cartao-falta">Antecipado '+moneyExib(pgC)+' · falta '+moneyExib(Math.max(totConta(m,c.id)-pgC,0))+'</small>';
+      if(pgC) h+='<small class="cartao-falta">Antecipado '+moneyExib(pgC)+' · falta '+moneyExib(faltaFatura(m,c.id))+'</small>';
       h+='</button></h2>';
       if(abertoC){
       h+='<div class="cartao-corpo">';
