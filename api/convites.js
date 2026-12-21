@@ -1,7 +1,9 @@
 // Convites para criar conta. Só quem está na casa principal (você e o
 // Izaldo) pode gerar, ver e cancelar convites.
 // GET    /api/convites            → { convites: [...] }
-// POST   /api/convites            → { codigo, expiraEm, link }
+// POST   /api/convites {vagas}    → { codigo, expiraEm, vagas, link }
+//        vagas 1 (padrão) = link para uma pessoa, 7 dias;
+//        vagas 2 a 50 = o mesmo link serve para várias pessoas, 30 dias
 // DELETE /api/convites?codigo=X   → cancela um convite ainda não usado
 const { exigirSessao, loginObrigatorio } = require('./_auth');
 const contas = require('./_contas');
@@ -30,8 +32,8 @@ module.exports = async function handler(req, res) {
       return;
     }
     if (req.method === 'POST') {
-      const c = await contas.criarConvite(s.usuario);
-      res.status(200).json({ codigo: c.codigo, expiraEm: c.expiraEm, link: linkDoConvite(req, c.codigo) });
+      const c = await contas.criarConvite(s.usuario, req.body && req.body.vagas);
+      res.status(200).json({ codigo: c.codigo, expiraEm: c.expiraEm, vagas: c.vagas, link: linkDoConvite(req, c.codigo) });
       return;
     }
     if (req.method === 'DELETE') {

@@ -214,3 +214,17 @@ test('Google: e-mail novo com convite cria conta; depois entra sem convite', { s
 });
 
 test.after(async function () { if (pool) await pool.end(); });
+
+test('link para várias pessoas aceita até o limite e lista quem entrou', { skip: pular }, async function () {
+  const r = await chamar('convites', { cookie: helo, method: 'POST', body: { vagas: 2 } });
+  assert.strictEqual(r.corpo.vagas, 2);
+  const codigo = r.corpo.codigo;
+  const criar = function (u) { return chamar('cadastro', { method: 'POST', body: { convite: codigo, usuario: u, senha: 'senha-' + u + '-123' } }); };
+  const a = await criar('ana'); const b = await criar('bia'); const c = await criar('caio');
+  assert.deepStrictEqual([a.statusCode, b.statusCode, c.statusCode], [200, 200, 400]);
+  // cada um numa casa diferente
+  await kv.gravar(cookieDe(a), 'fin:config', { dono: 'ana' });
+  assert.strictEqual((await kv.ler(cookieDe(b), 'fin:config')).statusCode, 404);
+  const lista = (await chamar('convites', { cookie: helo })).corpo.convites.filter(function (x) { return x.codigo === codigo; })[0];
+  assert.deepStrictEqual([lista.usos, lista.vagas, lista.pessoas], [2, 2, ['ana', 'bia']]);
+});
