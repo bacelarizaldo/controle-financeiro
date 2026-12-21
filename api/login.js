@@ -1,5 +1,5 @@
 const { cookieLogin, verificarLogin } = require('./_auth');
-const { CASA_PRINCIPAL } = require('./_contas');
+const { CASA_PRINCIPAL, ehAdmin } = require('./_contas');
 const { verificarBloqueio, registrarFalha, registrarSucesso } = require('./_ratelimit');
 
 module.exports = async function handler(req, res) {
@@ -48,5 +48,5 @@ module.exports = async function handler(req, res) {
 
   try { await registrarSucesso(req, usuario); } catch (e) { /* login já foi validado, segue mesmo se a limpeza falhar */ }
   res.setHeader('Set-Cookie', cookieLogin(conta.usuario, lembrar, conta.casa));
-  res.status(200).json({ ok: true, usuario: conta.usuario, principal: conta.casa === CASA_PRINCIPAL });
+  res.status(200).json({ ok: true, usuario: conta.usuario, principal: conta.casa === CASA_PRINCIPAL, admin: ehAdmin(conta) });
 };

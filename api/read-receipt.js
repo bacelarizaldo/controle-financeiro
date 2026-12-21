@@ -6,7 +6,8 @@
 // O texto enviado ao modelo é sempre o deste arquivo: o navegador não manda
 // texto livre. Assim, mesmo que a rota fique exposta, ninguém consegue usar a
 // chave para conversar com o modelo sobre outra coisa.
-const { exigirAuth } = require('./_auth');
+const { exigirSessao } = require('./_auth');
+const { ehAdmin } = require('./_contas');
 
 // Mantenha igual à lista CATEGORIAS do index.html.
 const CATEGORIAS = ['Moradia', 'Transporte', 'Combustível', 'Saúde', 'Alimentação', 'Mercado', 'Pessoal', 'Impostos', 'Serviços', 'Assinaturas', 'Lazer', 'Educação', 'Cursos', 'Vestuário', 'Compras', 'Pets', 'Outros'];
@@ -58,7 +59,14 @@ function erroAnthropic(status, erro) {
 }
 
 module.exports = async function handler(req, res) {
-  if (!exigirAuth(req, res)) return;
+  const sessao = exigirSessao(req, res);
+  if (!sessao) return;
+  // A leitura usa a chave (e os créditos) da conta: só o login admin
+  // (ver api/_contas.js) tem acesso.
+  if (!ehAdmin(sessao)) {
+    res.status(403).json({ error: 'A leitura de fatura por foto não está disponível nesta conta. Lance os gastos pelo botão +.' });
+    return;
+  }
   // A resposta pode conter informação financeira extraída da fatura; não cachear.
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
