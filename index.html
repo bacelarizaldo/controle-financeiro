@@ -934,10 +934,16 @@
   #app .lg-btn:hover{background:#E05A0F}
   #app .lg-btn:active{transform:scale(.995)}
   #app .lg-btn:disabled{opacity:.6;cursor:default;transform:none}
+  #app .lg-google{display:flex;align-items:center;justify-content:center;gap:12px;height:54px;border:1.5px solid var(--ink);border-radius:999px;background:var(--campo);color:var(--ink);font-size:16.5px;font-weight:650;text-decoration:none;transition:background .15s}
+  #app .lg-google:hover{background:var(--elevado)}
+  .lg-google svg{width:20px;height:20px;flex:none}
+  .lg-ou{display:flex;align-items:center;gap:14px;margin:22px 0;color:var(--muted);font-size:14px}
+  .lg-ou::before,.lg-ou::after{content:"";flex:1;height:1px;background:var(--rule)}
   .lg-erro{margin:0 0 20px;padding:12px 16px;border-radius:14px;background:#FFF1F2;color:#BE123C;border:1px solid #FECDD3;font-size:14px;line-height:1.4}
   html:has(.lg),html:has(.lg) body{background:#17181B}
   html.escuro .lg-painel{background:#141518;border-right:1px solid #24262B}
   html.escuro #app .lg-input input{border-color:#3A3D44}
+  html.escuro #app .lg-google{border-color:#5A5E66}
   html.escuro .lg-erro{background:rgba(251,113,133,.10);color:#FDA4AF;border-color:rgba(251,113,133,.3)}
   @media(max-width:860px){
     .lg{grid-template-columns:1fr;grid-template-rows:auto 1fr}
@@ -3329,7 +3335,7 @@
     document.getElementById('app').innerHTML='<div class="wrap"><p class="boot">Não consegui abrir o armazenamento. Recarregue a página para tentar de novo.</p></div>';
   }
 
-  var usuarioLogado=null, loginLivre=false;
+  var usuarioLogado=null, loginLivre=false, loginGoogle=false;
 
   // Blocos do painel da entrada: 8 colunas x 5 linhas desenhando barras
   // que sobem; o topo de cada barra fica em laranja.
@@ -3363,8 +3369,15 @@
         '<main class="lg-lado">'+
           '<form class="lg-form" id="login-form" novalidate>'+
             '<h1>Entre na sua conta</h1>'+
-            '<p class="lg-sub">Use seu usuário e senha para ver o controle financeiro.</p>'+
+            '<p class="lg-sub">'+(loginGoogle?'Use sua conta Google ou seu usuário e senha.':'Use seu usuário e senha para ver o controle financeiro.')+'</p>'+
             (msgErro?'<div class="lg-erro" role="alert">'+esc(msgErro)+'</div>':'')+
+            (loginGoogle?
+              '<a class="lg-google" id="login-google" href="/api/google-inicio">'+
+                '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>'+
+                'Continuar com o Google'+
+              '</a>'+
+              '<div class="lg-ou"><span>ou</span></div>'
+            :'')+
             '<div class="lg-campo">'+
               '<label for="login-usuario">Usuário</label>'+
               '<div class="lg-input"><input type="text" id="login-usuario" placeholder="Seu usuário" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username"></div>'+
@@ -3383,7 +3396,7 @@
     var campoSenha=document.getElementById('login-senha');
     campoUsuario.value=usuarioAntes;
     document.getElementById('login-lembrar').checked=lembrarAntes;
-    (usuarioAntes?campoSenha:campoUsuario).focus();
+    if(usuarioAntes) campoSenha.focus(); else if(!loginGoogle) campoUsuario.focus();
     document.getElementById('login-olho').addEventListener('click',function(){
       var mostrar=campoSenha.type==='password';
       campoSenha.type=mostrar?'text':'password';
@@ -3392,6 +3405,25 @@
       campoSenha.focus();
     });
     document.getElementById('login-form').addEventListener('submit',function(e){ e.preventDefault(); tentarLogin(); });
+    var linkGoogle=document.getElementById('login-google');
+    if(linkGoogle) linkGoogle.addEventListener('click',function(){
+      // leva junto a escolha do "Lembrar de mim"
+      if(document.getElementById('login-lembrar').checked) linkGoogle.href='/api/google-inicio?lembrar=1';
+    });
+  }
+
+  // Mensagem de quem voltou do Google sem conseguir entrar (?login=...).
+  function msgRetornoGoogle(){
+    var m=/[?&]login=([a-z-]+)/.exec(location.search);
+    if(!m) return '';
+    history.replaceState(null,'',location.pathname);
+    return ({
+      'google-negado':'Essa conta Google não tem acesso. Entre com uma conta liberada ou com usuário e senha.',
+      'google-cancelado':'O login com o Google foi cancelado.',
+      'google-expirou':'O login com o Google demorou demais. Tente de novo.',
+      'google-off':'O login com o Google ainda não está ligado.',
+      'google-erro':'Não consegui entrar com o Google agora. Tente de novo.'
+    })[m[1]]||'';
   }
 
   async function tentarLogin(){
@@ -3431,7 +3463,7 @@
       var resp=await fetch('/api/session');
       var data=await resp.json().catch(function(){ return {}; });
       if(resp.ok){ usuarioLogado=data.usuario||null; loginLivre=!!data.livre; await iniciar(false); }
-      else telaLogin();
+      else{ loginGoogle=!!data.google; telaLogin(msgRetornoGoogle()); }
     }catch(e){ erroBoot(e); }
   })().catch(erroBoot);
 })();
