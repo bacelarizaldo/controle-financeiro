@@ -1,0 +1,112 @@
+// Cálculos puros do controle financeiro (sem DOM, sem armazenamento).
+// Carregado pelo index.html (window.Calc) e pelos testes em Node (require).
+(function(raiz){
+  // ---------- números e meses ----------
+  function parseNum(s){
+    if(typeof s==='number') return s;
+    if(!s) return 0;
+    s=String(s).replace(/[^\d,.-]/g,'');
+    if(s.indexOf(',')>-1){ s=s.replace(/\./g,'').replace(',','.'); }
+    else if(/^-?\d{1,3}(\.\d{3})+$/.test(s)){ s=s.replace(/\./g,''); }
+    var v=parseFloat(s); return isNaN(v)?0:v;
+  }
+  function arred2(v){ return Math.round((+v||0)*100)/100; }
+  function proxId(id){ var p=id.split('-'),y=+p[0],m=+p[1]+1; if(m>12){m=1;y++;} return y+'-'+String(m).padStart(2,'0'); }
+  function antId(id){ var p=id.split('-'),y=+p[0],m=+p[1]-1; if(m<1){m=12;y--;} return y+'-'+String(m).padStart(2,'0'); }
+  function somaMesesData(d,n){
+    var p=String(d||'').split('-'); if(p.length<3) return d;
+    var y=+p[0], mo=+p[1]+n, dia=+p[2];
+    while(mo>12){ mo-=12; y++; }
+    while(mo<1){ mo+=12; y--; }
+    var ultimoDia=new Date(y,mo,0).getDate();
+    dia=Math.min(dia,ultimoDia);
+    return y+'-'+String(mo).padStart(2,'0')+'-'+String(dia).padStart(2,'0');
+  }
+
+  // ---------- parcelas ----------
+  var RX_PARCELA=/\(?\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\)?\s*$/;
+  function detectaParcela(desc){
+    var m=String(desc||'').match(RX_PARCELA);
+    if(!m) return null;
+    var atual=+m[1], total=+m[2];
+    if(!atual||!total||atual>total||total>60) return null;
+    return {atual:atual,total:total};
+  }
+  function nomeSemParcela(desc){ return String(desc||'').replace(RX_PARCELA,'').trim(); }
+  // formatos por extenso que a IA às vezes deixa na descrição: "Parcela 1 de 2", "Parc. 01/02", "1 de 2", "em 3x"
+  var RX_PARCELA_EXT=/[\s\-–—·,]*\(?\s*(?:parcelas?|parc\.?)?\s*(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})\s*\)?\s*$/i;
+  var RX_PARCELA_X=/[\s\-–—·,]*\(?\s*(?:em\s*)?(\d{1,2})\s*x\s*\)?\s*$/i;
+  function parcelaDoTexto(desc){
+    var t=String(desc||''), m=t.match(RX_PARCELA_EXT);
+    if(m){ var a=+m[1], b=+m[2]; if(a&&b&&a<=b&&b>1&&b<=60) return {atual:a,total:b,nome:t.replace(RX_PARCELA_EXT,'').trim()}; }
+    m=t.match(RX_PARCELA_X);
+    if(m){ var n=+m[1]; if(n>1&&n<=60) return {atual:1,total:n,nome:t.replace(RX_PARCELA_X,'').trim()}; }
+    return null;
+  }
+  // Parcelas que faltam gerar nos meses seguintes (atual+1 até total), a partir
+  // do mês da compra. Só calcula: quem grava é propagarParcelas no index.html.
+  function parcelasFuturas(base,pc,mesBase){
+    var out=[]; if(!pc||pc.total<=1||pc.atual>=pc.total) return out;
+    var nomeBase=nomeSemParcela(base.descricao), id=mesBase;
+    for(var i=pc.atual+1;i<=pc.total;i++){
+      id=proxId(id);
+      out.push({mes:id,data:somaMesesData(base.data,i-pc.atual),descricao:nomeBase+' ('+i+'/'+pc.total+')'});
+    }
+    return out;
+  }
+
+  // ---------- gastos repetidos ----------
+  // mesmo cartão + mesmo valor + mesma descrição (sem acento/caixa/pontuação).
+  // Parcelas comparam o número da parcela (a data pode variar entre fatura e
+  // parcela propagada); compras à vista comparam a data.
+  function chaveDesc(desc){
+    return nomeSemParcela(desc).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  }
+  function mesmoGasto(a,b){
+    if(a.conta!==b.conta) return false;
+    if(Math.abs((+a.valor||0)-(+b.valor||0))>=0.005) return false;
+    if(chaveDesc(a.descricao)!==chaveDesc(b.descricao)) return false;
+    var pa=detectaParcela(a.descricao), pb=detectaParcela(b.descricao);
+    if(pa||pb) return !!pa&&!!pb&&pa.atual===pb.atual&&pa.total===pb.total;
+    return (a.data||'')===(b.data||'');
+  }
+  function gastoRepetido(lista,g){ return lista.some(function(l){ return mesmoGasto(l,g); }); }
+
+  // ---------- cartões / faturas ----------
+  function totConta(m,cid){ return m.lancamentos.filter(function(l){return l.conta===cid;}).reduce(function(a,l){return a+(+l.valor||0);},0); }
+  function pagamentosDoCartao(m,cid){ return (m.pagamentosFatura||[]).filter(function(p){return p.conta===cid;}); }
+  function totPagoCartao(m,cid){ return pagamentosDoCartao(m,cid).reduce(function(a,p){return a+(+p.valor||0);},0); }
+  function faltaFatura(m,cid){ return Math.max(totConta(m,cid)-totPagoCartao(m,cid),0); }
+
+  // ---------- jobs (IB Filmes) ----------
+  function recebidoJob(j){ return +j.recebido||0; }
+  function abertoJob(j){ return Math.max((+j.valor||0)-recebidoJob(j),0); }
+  function statusJob(j){
+    var r=recebidoJob(j);
+    if(r<=0) return {k:'apagar',rot:'A receber'};
+    if(r+0.005<(+j.valor||0)) return {k:'apagar',rot:'Parcial'};
+    return {k:'pago',rot:'Recebido'};
+  }
+  function totJobs(lista){ return lista.reduce(function(a,j){return a+(+j.valor||0);},0); }
+  // total faturado, já recebido e ainda a receber de uma lista de jobs
+  function resumoJobs(lista){
+    var total=totJobs(lista), recebido=lista.reduce(function(a,j){return a+recebidoJob(j);},0);
+    return {total:total,recebido:recebido,aberto:total-recebido};
+  }
+
+  // ---------- financiamentos ----------
+  function pagasFin(f){ return Math.min(Math.max(+f.pagas||0,0),+f.total||0); }
+  function faltamFin(f){ return Math.max((+f.total||0)-pagasFin(f),0); }
+  function restaFin(f){ return faltamFin(f)*(+f.valor||0); }
+
+  var Calc={
+    parseNum:parseNum, arred2:arred2, proxId:proxId, antId:antId, somaMesesData:somaMesesData,
+    detectaParcela:detectaParcela, nomeSemParcela:nomeSemParcela, parcelaDoTexto:parcelaDoTexto, parcelasFuturas:parcelasFuturas,
+    chaveDesc:chaveDesc, mesmoGasto:mesmoGasto, gastoRepetido:gastoRepetido,
+    totConta:totConta, pagamentosDoCartao:pagamentosDoCartao, totPagoCartao:totPagoCartao, faltaFatura:faltaFatura,
+    recebidoJob:recebidoJob, abertoJob:abertoJob, statusJob:statusJob, totJobs:totJobs, resumoJobs:resumoJobs,
+    pagasFin:pagasFin, faltamFin:faltamFin, restaFin:restaFin
+  };
+  if(typeof module!=='undefined'&&module.exports) module.exports=Calc;
+  else raiz.Calc=Calc;
+})(this);
