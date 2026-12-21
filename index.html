@@ -3330,15 +3330,16 @@
 
   // janela simples com um campo de texto; devolve o texto (sem espaços nas
   // pontas) ou null se a pessoa cancelar
-  function pedirTexto(titulo,detalhe,valor,max){
+  function pedirTexto(titulo,detalhe,valor,max,rotBotao){
     return new Promise(function(resolve){
       var ov=document.createElement('div'); ov.className='escopo-ov';
       ov.innerHTML='<form class="escopo-card" role="dialog" aria-modal="true">'+
         '<div class="escopo-tit"></div><div class="escopo-det"></div>'+
         '<input class="ov-campo" type="text" autocomplete="off">'+
         '<div class="escopo-acoes"><button type="button" class="escopo-btn sec" data-r="cancelar">Cancelar</button>'+
-        '<button type="submit" class="escopo-btn">Salvar</button></div></form>';
+        '<button type="submit" class="escopo-btn"></button></div></form>';
       ov.querySelector('.escopo-card').setAttribute('aria-label',titulo);
+      ov.querySelector('button[type="submit"]').textContent=rotBotao||'Salvar';
       ov.querySelector('.escopo-tit').textContent=titulo;
       ov.querySelector('.escopo-det').textContent=detalhe||'';
       var campo=ov.querySelector('.ov-campo'); campo.value=valor||''; campo.maxLength=max||60;
@@ -4552,7 +4553,15 @@
   }
 
   // ?convite=CODIGO no link: a tela de entrada vira "Crie sua conta"
+  // O código fica guardado no aparelho até a conta ser criada: se a pessoa
+  // sair da tela de convite e tentar "Continuar com o Google" pela entrada
+  // normal, o convite vai junto do mesmo jeito.
   var conviteAtual=(function(){ var m=/[?&]convite=([A-Za-z0-9]+)/.exec(location.search); return m?m[1].toUpperCase():null; })();
+  function convitePendente(){ try{ return localStorage.getItem('convite-pendente'); }catch(e){ return null; } }
+  function guardarConvite(c){ try{ if(c) localStorage.setItem('convite-pendente',c); else localStorage.removeItem('convite-pendente'); }catch(e){} }
+  if(conviteAtual) guardarConvite(conviteAtual);
+  // aceita o link inteiro ou só o código
+  function codigoDoTexto(t){ var m=/convite=([A-Za-z0-9]+)/i.exec(t||''); var c=(m?m[1]:String(t||'')).toUpperCase().replace(/[^A-Z0-9]/g,''); return c.length>=6&&c.length<=20?c:null; }
   var conviteOk=null; // null = ainda não conferido
 
   function telaLogin(msgErro){
@@ -4584,6 +4593,7 @@
             '</div>'+
             '<label class="lg-lembrar"><input type="checkbox" id="login-lembrar"> Lembrar de mim neste aparelho</label>'+
             '<button type="submit" class="lg-btn" id="login-btn">Entrar</button>'+
+            '<button type="button" class="lg-link" id="login-convite">Recebi um convite: criar minha conta</button>'+
           '</form>'+
         '</main>'+
       '</div>';
@@ -4602,8 +4612,17 @@
     document.getElementById('login-form').addEventListener('submit',function(e){ e.preventDefault(); tentarLogin(); });
     var linkGoogle=document.getElementById('login-google');
     if(linkGoogle) linkGoogle.addEventListener('click',function(){
-      // leva junto a escolha do "Lembrar de mim"
-      if(document.getElementById('login-lembrar').checked) linkGoogle.href='/api/google-inicio?lembrar=1';
+      // leva junto a escolha do "Lembrar de mim" e um convite guardado
+      var q=[]; if(document.getElementById('login-lembrar').checked) q.push('lembrar=1');
+      var cp=convitePendente(); if(cp) q.push('convite='+encodeURIComponent(cp));
+      linkGoogle.href='/api/google-inicio'+(q.length?'?'+q.join('&'):'');
+    });
+    document.getElementById('login-convite').addEventListener('click',async function(){
+      var t=await pedirTexto('Recebi um convite','Cole aqui o link que você recebeu (ou só o código de 8 letras).',convitePendente()||'',300,'Continuar');
+      if(t==null) return;
+      var c=codigoDoTexto(t);
+      if(!c){ telaLogin('Não reconheci esse convite. Cole o link inteiro que você recebeu.'); return; }
+      conviteAtual=c; conviteOk=null; guardarConvite(c); telaCadastro();
     });
   }
 
@@ -4647,7 +4666,7 @@
         '</form></main></div>';
     }
     document.getElementById('app').innerHTML=h;
-    document.getElementById('cad-entrar').addEventListener('click',function(){ conviteAtual=null; history.replaceState(null,'',location.pathname); telaLogin(); });
+    document.getElementById('cad-entrar').addEventListener('click',function(){ conviteAtual=null; if(!conviteOk) guardarConvite(null); history.replaceState(null,'',location.pathname); telaLogin(); });
     var form=document.getElementById('cad-form');
     if(!conviteOk) return;
     document.getElementById('cad-usuario').value=antes.u;
@@ -4663,7 +4682,7 @@
         var r=await fetch('/api/cadastro',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({convite:conviteAtual,usuario:usuario,senha:senha,lembrar:true})});
         var d=await r.json().catch(function(){return {};});
         if(!r.ok) return telaCadastro(d.error||'Não consegui criar a conta.');
-        history.replaceState(null,'',location.pathname); conviteAtual=null;
+        history.replaceState(null,'',location.pathname); conviteAtual=null; guardarConvite(null);
         usuarioLogado=d.usuario; contaPrincipal=false;
         iniciar(false).catch(erroBoot);
       }catch(err){ telaCadastro('Não consegui falar com o servidor. Tente de novo.'); }
@@ -4675,8 +4694,9 @@
     var m=/[?&]login=([a-z-]+)/.exec(location.search);
     if(!m) return '';
     history.replaceState(null,'',location.pathname);
+    if(m[1]==='convite-invalido') guardarConvite(null);
     return ({
-      'google-negado':'Essa conta Google ainda não tem acesso. Para criar uma conta, peça um link de convite a quem usa o app.',
+      'google-negado':'Essa conta Google ainda não tem conta aqui. Se você recebeu um convite, toque em "Recebi um convite" lá embaixo ou abra o link do convite e escolha "Criar com o Google".',
       'convite-invalido':'Esse convite já foi usado ou venceu. Peça um novo link.',
       'google-cancelado':'O login com o Google foi cancelado.',
       'google-expirou':'O login com o Google demorou demais. Tente de novo.',
@@ -4725,6 +4745,7 @@
         usuarioLogado=data.usuario||null; loginLivre=!!data.livre; contaPrincipal=data.principal!==false; contaAdmin=!!data.admin;
         // já logado e abriu um link de convite: só limpa o endereço
         if(conviteAtual){ conviteAtual=null; history.replaceState(null,'',location.pathname); }
+        guardarConvite(null);
         await iniciar(false);
       }
       else{ loginGoogle=!!data.google; telaLogin(msgRetornoGoogle()); }
