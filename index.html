@@ -496,6 +496,13 @@
   .ob-btn{flex:1;height:50px;border-radius:999px;border:0;background:var(--laranja);color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
   .ob-btn.sec{flex:0 0 auto;padding:0 18px;background:var(--elevado);color:var(--ink)}
   .ob-btn:disabled{opacity:.6}
+  .sms-card{max-height:88vh;overflow:auto}
+  .sms-passo{display:flex;gap:10px;margin:0 0 10px;font-size:13.5px;line-height:1.45}
+  .sms-passo b.n{flex:0 0 22px;height:22px;border-radius:50%;background:var(--laranja,#E2560F);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
+  .sms-chave{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+  .sms-res{font-size:13.5px;padding:10px 12px;border-radius:12px;background:var(--elevado,#F4F4F1);margin:0 0 12px;line-height:1.4}
+  .sms-area{height:84px;padding:10px 12px;resize:vertical}
+  .sms-sec{margin-top:16px;padding-top:14px;border-top:1px solid var(--rule-soft,#EEE)}
   .cv-rot{display:block;font-size:13px;font-weight:650;margin-bottom:6px}
   .cv-lista{margin-top:16px}
   .cv-tit{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:6px}
@@ -1526,28 +1533,8 @@
       '</select></span>';
   }
 
-  var REGRAS_CATEGORIA=[
-    ['Assinaturas',/netflix|spotify|amazon\s*prime|hbo\s*max|max\b|disney\+|paramount\+|globoplay|deezer|youtube\s*premium|apple\s*(music|tv\+|one)|icloud|google\s*one|assinatura/i],
-    ['Compras',/mercado\s*livre|amazon|shopee|aliexpress|shein|magalu|magazine luiza|marketplace/i],
-    ['Mercado',/supermercado|hipermercado|mercado\b|hortifruti|a[cç]ougue|sacol[ãa]o|atacad[ãa]o|atacarejo|carrefour|extra\b|assa[íi]|p[ãa]o de a[çc][úu]car|feira\b/i],
-    ['Alimentação',/ifood|rappi|uber\s*eats|restaurante|lanchonete|padaria|pizza|burger|mc\s*donald|habib|subway/i],
-    ['Combustível',/posto\b|combust[íi]vel|gasolina|etanol|[áa]lcool\b|diesel|shell|ipiranga|petrobras|ale\b/i],
-    ['Transporte',/uber|99app|99\s*pop|estacionamento|ped[áa]gio|metr[oô]|[ôo]nibus|passagem a[ée]rea|localiza|movida/i],
-    ['Saúde',/farm[áa]cia|drogaria|drogasil|pacheco|clínica|cl[ií]nica|hospital|laborat[oó]rio|exame|dentista|academia\b/i],
-    ['Vestuário',/renner|riachuelo|c&a|zara|calçado|cal[çc]ados|marisa|hering|sapataria/i],
-    ['Pets',/petz|cobasi|pet\s*shop|veterin[áa]rio|ra[çc][ãa]o/i],
-    ['Lazer',/cinema|ingresso|show\b|balada|parque|airbnb|booking\.com|hotel|pousada|bar\b|choperia/i],
-    ['Cursos',/curso\b|udemy|alura|hotmart|bootcamp|workshop|treinamento/i],
-    ['Educação',/faculdade|universidade|mensalidade escolar|material escolar/i],
-    ['Serviços',/claro|vivo\b|tim\b|internet\b|celular\b/i],
-    ['Impostos',/\bdas\b|imposto|irpf|inss|inpi|iptu|ipva/i],
-    ['Moradia',/aluguel|condom[íi]nio|energia\b|luz\b|[áa]gua\b|g[áa]s\b/i]
-  ];
-  function categoriaAuto(desc){
-    var d=String(desc||'');
-    for(var i=0;i<REGRAS_CATEGORIA.length;i++){ if(REGRAS_CATEGORIA[i][1].test(d)) return REGRAS_CATEGORIA[i][0]; }
-    return 'Outros';
-  }
+  // regras de categoria automática ficam em calculos.js (o servidor usa as mesmas)
+  var categoriaAuto=Calc.categoriaAuto;
 
   function cfgSemente(){
     return {
@@ -3198,6 +3185,7 @@
     }
     h+='<div class="menu-secao"><div class="menu-secao-titulo">Ajustes</div>';
     h+='<button class="menu-item" data-act="gerenciar-cartoes">Seus cartões</button>';
+    h+='<button class="menu-item" data-act="atalho-sms">Lançar pelo SMS do banco</button>';
     h+='<button class="menu-item" data-act="renomear-empresa">'+(cfg.semEmpresa?'Ligar aba de empresa / trabalhos':'Nome da aba '+esc(nomeEmpresaCurto()))+'</button>';
     if(contaAdmin&&!(window.__loginLivre&&window.__loginLivre())) h+='<button class="menu-item" data-act="convidar">Convidar alguém</button>';
     h+='</div>';
@@ -3383,6 +3371,96 @@
       document.addEventListener('keydown',tecla);
       document.body.appendChild(ov);
     });
+  }
+
+
+  // Lançar pelo SMS: chave pessoal para o app Atalhos do iPhone, palavras que
+  // identificam cada cartão no SMS e um campo para testar uma mensagem
+  function abrirAtalhoSms(){
+    var ov=document.createElement('div'); ov.className='escopo-ov';
+    var cartoes=cfg.contas.filter(function(c){return c.tipo==='cartao';});
+    var h='<div class="escopo-card sms-card" role="dialog" aria-modal="true" aria-label="Lançar pelo SMS do banco">'+
+      '<div class="escopo-tit">Lançar pelo SMS do banco</div>'+
+      '<div class="escopo-det">Uma automação do app Atalhos do iPhone manda para cá cada SMS de compra no cartão ou de Pix, e o gasto entra sozinho no mês certo. Pix recebido, estorno e código de segurança são ignorados.</div>'+
+      '<div class="sms-res sms-status">Carregando…</div><div class="sms-nova"></div>'+
+      '<div class="escopo-acoes"><button type="button" class="escopo-btn" data-r="gerar">Criar minha chave</button></div>'+
+      '<div class="sms-sec"><div class="cv-tit">Qual cartão é qual</div>'+
+      '<div class="escopo-det">Escreva o que aparece no SMS de cada cartão: os 4 últimos números ou o nome do banco, separados por vírgula. Ex.: 1234, itau, azul</div>';
+    cartoes.forEach(function(c){ h+='<label class="cv-rot" for="sms-c-'+esc(c.id)+'">'+esc(c.nome)+'</label><input class="ov-campo" id="sms-c-'+esc(c.id)+'" data-sms-cartao="'+esc(c.id)+'" maxlength="80" value="'+esc(c.sms||'')+'" placeholder="ex.: 1234, nubank">'; });
+    h+='<div class="escopo-acoes"><button type="button" class="escopo-btn sec" data-r="salvar-cartoes">Salvar cartões</button></div></div>'+
+      '<div class="sms-sec"><div class="cv-tit">Testar uma mensagem</div>'+
+      '<textarea class="ov-campo sms-area" id="sms-teste" maxlength="1000" placeholder="Cole aqui um SMS do banco para ver o que seria lançado (nada é salvo)"></textarea>'+
+      '<div class="sms-res sms-teste-res" hidden></div>'+
+      '<div class="escopo-acoes"><button type="button" class="escopo-btn sec" data-r="testar">Testar</button></div></div>'+
+      '<div class="sms-sec"><div class="cv-tit">Como montar no iPhone</div>'+
+      '<div class="sms-passo"><b class="n">1</b><span>Abra o app <b>Atalhos</b> › aba <b>Automação</b> › <b>+</b> › <b>Mensagem</b>.</span></div>'+
+      '<div class="sms-passo"><b class="n">2</b><span>Em <b>Remetente</b>, escolha o contato do banco (ou deixe vazio). Em <b>Mensagem contém</b>, escreva <b>R$</b>. Marque <b>Executar Imediatamente</b>.</span></div>'+
+      '<div class="sms-passo"><b class="n">3</b><span>Adicione a ação <b>Obter Conteúdo do URL</b> com o endereço <b class="sms-chave sms-url"></b>. Toque em <b>Mostrar Mais</b>: Método <b>POST</b>; Cabeçalho <b>Authorization</b> = <b>Bearer</b> + espaço + sua chave; Corpo <b>JSON</b> com o campo <b>texto</b> = <b>Mensagem</b> (a variável do atalho).</span></div>'+
+      '<div class="sms-passo"><b class="n">4</b><span>(Opcional) Adicione <b>Mostrar Notificação</b> com o <b>Conteúdo do URL</b> para ver o que foi lançado.</span></div>'+
+      '<div class="sms-passo"><b class="n">5</b><span>Repita para o outro banco, se ele mandar SMS de outro número.</span></div></div>'+
+      '<div class="escopo-acoes" style="margin-top:12px"><button type="button" class="escopo-btn sec" data-r="fechar">Fechar</button></div></div>';
+    ov.innerHTML=h;
+    var url=location.origin+'/api/atalho';
+    ov.querySelector('.sms-url').textContent=url;
+    function fim(){ ov.remove(); document.removeEventListener('keydown',tecla); }
+    function tecla(e){ if(e.key==='Escape') fim(); }
+    function dataHora(iso){ var d=new Date(iso); return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+' às '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+    async function status(){
+      var alvo=ov.querySelector('.sms-status'), btn=ov.querySelector('[data-r="gerar"]');
+      try{
+        var r=await fetch('/api/atalho'); var d=await r.json(); if(!r.ok) throw new Error();
+        if(d.temChave){
+          alvo.textContent='Chave ligada desde '+dataHora(d.criadaEm)+'.'+(d.usadaEm?' Último lançamento em '+dataHora(d.usadaEm)+': '+(d.ultimo||'')+'.':' Ainda não recebeu nenhum SMS.');
+          btn.textContent='Criar chave nova (desliga a antiga)';
+        }else{ alvo.textContent='Você ainda não tem uma chave. Crie uma para colar no Atalho.'; btn.textContent='Criar minha chave'; }
+      }catch(e){ alvo.textContent='Não consegui ver a chave agora.'; }
+    }
+    async function gerar(){
+      var btn=ov.querySelector('[data-r="gerar"]'); btn.disabled=true;
+      try{
+        var r=await fetch('/api/atalho',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'gerar'})}); var d=await r.json();
+        if(!r.ok||!d.chave) throw new Error();
+        var box=ov.querySelector('.sms-nova'); box.innerHTML='';
+        var aviso=document.createElement('div'); aviso.className='escopo-det'; aviso.textContent='Sua chave (ela só aparece agora; guarde no Atalho). Quem tiver esta chave consegue lançar gastos na sua conta, então não mande para ninguém.'; box.appendChild(aviso);
+        var campo=document.createElement('input'); campo.className='ov-campo sms-chave'; campo.readOnly=true; campo.value=d.chave; campo.setAttribute('aria-label','Sua chave'); box.appendChild(campo);
+        var ac=document.createElement('div'); ac.className='escopo-acoes'; ac.style.marginBottom='12px';
+        var cp=document.createElement('button'); cp.type='button'; cp.className='escopo-btn'; cp.textContent='Copiar "Bearer + chave"';
+        cp.addEventListener('click',async function(){ try{ await navigator.clipboard.writeText('Bearer '+d.chave); cp.textContent='Copiado'; }catch(e){ campo.select(); } });
+        ac.appendChild(cp); box.appendChild(ac);
+        status();
+      }catch(e){ toast('Não consegui criar a chave.'); }
+      btn.disabled=false;
+    }
+    async function salvarCartoes(){
+      var mudou=false;
+      ov.querySelectorAll('[data-sms-cartao]').forEach(function(i){
+        var c=cfg.contas.filter(function(x){return x.id===i.dataset.smsCartao;})[0]; if(!c) return;
+        var v=i.value.trim(); if((c.sms||'')!==v){ if(v) c.sms=v; else delete c.sms; mudou=true; }
+      });
+      if(mudou){ await sset(KEY_CFG,cfg); toast('Cartões salvos.'); } else toast('Nada mudou.');
+    }
+    async function testar(){
+      var txt=ov.querySelector('#sms-teste').value.trim(), out=ov.querySelector('.sms-teste-res');
+      if(!txt){ toast('Cole um SMS para testar.'); return; }
+      await salvarCartoesSeMudou();
+      try{
+        var r=await fetch('/api/atalho',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'testar',texto:txt})}); var d=await r.json();
+        out.hidden=false; out.textContent=d.mensagem||'Não consegui testar.';
+      }catch(e){ out.hidden=false; out.textContent='Não consegui testar agora.'; }
+    }
+    async function salvarCartoesSeMudou(){
+      var mudou=Array.prototype.some.call(ov.querySelectorAll('[data-sms-cartao]'),function(i){ var c=cfg.contas.filter(function(x){return x.id===i.dataset.smsCartao;})[0]; return c&&(c.sms||'')!==i.value.trim(); });
+      if(mudou) await salvarCartoes();
+    }
+    ov.addEventListener('click',function(e){
+      if(e.target.closest('[data-r="fechar"]')||e.target===ov) return fim();
+      if(e.target.closest('[data-r="gerar"]')) gerar();
+      if(e.target.closest('[data-r="salvar-cartoes"]')) salvarCartoes();
+      if(e.target.closest('[data-r="testar"]')) testar();
+    });
+    document.addEventListener('keydown',tecla);
+    document.body.appendChild(ov);
+    status();
   }
 
   // convites para outras pessoas criarem conta própria (só a conta principal vê)
@@ -3844,6 +3922,7 @@
       cfg.nomeEmpresa=novoNome; cfg.semEmpresa=false; await sset(KEY_CFG,cfg); render(); toast(ligando?'Aba '+novoNome+' ligada.':'Aba renomeada para '+novoNome+'.'); return;
     }
     if(act==='gerenciar-cartoes'){ menuAberto=false; render(); await gerenciarCartoes(); return; }
+    if(act==='atalho-sms'){ menuAberto=false; render(); abrirAtalhoSms(); return; }
     if(act==='convidar'){ menuAberto=false; render(); abrirConvites(); return; }
   });
 
