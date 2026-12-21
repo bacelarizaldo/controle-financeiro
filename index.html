@@ -1243,6 +1243,62 @@
     .lg-lembrar{margin-bottom:20px}
   }
 </style>
+<style id="menu-novo">
+  /* ===== Menu "Mais": conta no topo, grupos em cartões, ícones e setas =====
+     Celular: folha que sobe de baixo (o botão "Mais" fica embaixo).
+     Computador: painel à direita, abaixo do botão com o nome. */
+  aside.menu-lateral{left:auto;right:0;width:360px;max-width:92vw;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 20px);background:var(--paper);color:var(--ink);border-right:0;border-left:1px solid var(--rule);box-shadow:-8px 0 28px rgba(17,18,20,.12);transform:translateX(100%);display:flex;flex-direction:column;gap:18px;overscroll-behavior:contain}
+  aside.menu-lateral.aberto{transform:none}
+  aside.menu-lateral:not(.aberto){box-shadow:none}
+  .mn-alca{display:none}
+  .mn-topo{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;margin:0 -16px;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px 14px;background:var(--paper)}
+  .mn-topo .menu-avatar{margin:0;width:44px;height:44px;flex:none;font-family:var(--sans);font-size:18px;font-weight:700;background:var(--laranja-suave);color:var(--laranja-esc)}
+  .mn-quem{flex:1;min-width:0}
+  .mn-quem .menu-conta-nome{margin:0;font-size:18px;font-weight:750;letter-spacing:-.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mn-quem-sub{font-size:13px;color:var(--muted);margin-top:1px}
+  .mn-fechar{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 0 1px var(--rule)}
+  .mn-fechar svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+  .mn-grupo{margin:0}
+  .mn-grupo-tit{margin:0 4px 8px;font-size:13px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--muted)}
+  .mn-cartao{background:var(--card);border-radius:16px;box-shadow:0 0 0 1px var(--rule-soft);overflow:hidden}
+  .mn-cartao-tema{padding:6px}
+  .mn-cartao-tema .tema-opcoes{margin:0;background:var(--paper);border:0}
+  .mn-cartao-tema .tema-btn{font-size:14px;min-height:44px}
+  aside.menu-lateral .mn-linha{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin:0;padding:10px 12px 10px 14px;border:0;border-radius:0;background:transparent;color:var(--ink);text-align:left;font:inherit;cursor:pointer;position:relative}
+  aside.menu-lateral .mn-linha+.mn-linha::before{content:"";position:absolute;top:0;left:60px;right:0;height:1px;background:var(--rule-soft)}
+  aside.menu-lateral .mn-linha:hover{background:var(--elevado)}
+  aside.menu-lateral .mn-linha:active{background:var(--rule-soft)}
+  aside.menu-lateral .mn-linha:focus-visible{outline:2px solid var(--laranja);outline-offset:-2px}
+  .mn-ico{flex:none;width:34px;height:34px;border-radius:10px;background:var(--laranja-suave);color:var(--laranja-esc);display:flex;align-items:center;justify-content:center}
+  .mn-ico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .mn-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .mn-tit{font-size:15.5px;font-weight:600;line-height:1.25;color:var(--ink)}
+  .mn-sub{font-size:13px;line-height:1.3;color:var(--muted)}
+  .mn-chev{flex:none;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+  aside.menu-lateral .mn-linha.ativo{background:var(--laranja-suave)}
+  aside.menu-lateral .mn-linha.ativo .mn-tit{color:var(--laranja-esc)}
+  .mn-sair .mn-ico{background:var(--elevado);color:var(--ink);box-shadow:inset 0 0 0 1px var(--rule)}
+  .mn-nota{margin:8px 6px 0;font-size:12.5px;line-height:1.45;color:var(--muted)}
+  .mn-perigo{margin-top:auto;padding-top:4px;text-align:center}
+  aside.menu-lateral .menu-item.perigo{display:inline-flex;justify-content:center;width:auto;margin:0;padding:10px 16px;border:0;border-radius:999px;background:transparent;color:var(--red);font-size:14px;font-weight:600}
+  aside.menu-lateral .menu-item.perigo:hover{background:rgba(225,29,72,.08)}
+  .mn-perigo .mn-nota{margin-top:2px}
+  html.com-menu,html.com-menu body{overflow:hidden}
+  .escopo-btn.perigo{background:#DC2626;color:#fff}
+  html.escuro .escopo-btn.perigo{background:#F87171;color:#1A0A0A}
+  html.escuro aside.menu-lateral{background:#0E0F12;border-left-color:var(--rule);box-shadow:-8px 0 28px rgba(0,0,0,.5)}
+  html.escuro .mn-topo{background:#0E0F12}
+  html.escuro .mn-cartao{background:var(--card);box-shadow:0 0 0 1px var(--rule)}
+  html.escuro .mn-fechar{background:var(--card)}
+  @media (max-width:760px){
+    aside.menu-lateral{top:auto;left:0;right:0;bottom:0;width:auto;max-width:none;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 64px);border-left:0;border-radius:22px 22px 0 0;box-shadow:0 -10px 32px rgba(17,18,20,.18);transform:translateY(105%);transition:transform .26s cubic-bezier(.2,.8,.2,1);padding-top:0;gap:16px}
+    aside.menu-lateral.aberto{transform:none}
+    .mn-alca{display:block;position:sticky;top:0;z-index:2;width:38px;height:5px;border-radius:3px;background:var(--rule);margin:8px auto -14px;flex:none}
+    .mn-topo{padding-top:16px;border-radius:22px 22px 0 0}
+    html.com-menu .fab{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){ aside.menu-lateral{transition:none} }
+</style>
 
 
 <script>
@@ -2943,6 +2999,7 @@
     },60);
   }
   document.addEventListener('keydown',function(ev){ if(ev.key==='Escape'&&folha&&!document.querySelector('.escopo-ov')) fecharFolha(); });
+  document.addEventListener('keydown',function(ev){ if(ev.key==='Escape'&&menuAberto&&!folha&&!document.querySelector('.escopo-ov')){ menuAberto=false; render(); } });
 
   function campoTxt(rot,attrs,valor,extra){
     return '<div class="field"><label>'+rot+'</label><input '+attrs+' value="'+esc(valor)+'"'+(extra||'')+'></div>';
@@ -3195,44 +3252,89 @@
     if(desfazer) toast(rotulo,{rot:'Desfazer',fn:async function(){ await desfazer(); marcarRecem(id); render(); toast('Pronto, voltou.'); }});
   }
 
+  // ícones do menu (traço, 24x24)
+  var ICONES_MENU={
+    financ:'<path d="M5 16.5h14M6.5 16.5l1.3-5.2a1.5 1.5 0 0 1 1.45-1.15h5.5a1.5 1.5 0 0 1 1.45 1.15l1.3 5.2"/><rect x="4" y="16.5" width="16" height="3.5" rx="1.2"/><path d="M7.5 20v1.5M16.5 20v1.5"/>',
+    invest:'<path d="M4 17l5-5 3.5 3.5L20 8"/><path d="M15 8h5v5"/>',
+    cartoes:'<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/>',
+    sms:'<path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"/><path d="M8 10h8M8 13h5"/>',
+    aba:'<rect x="3.5" y="7.5" width="17" height="12" rx="2"/><path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 12.5h17"/>',
+    convidar:'<circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5M18.5 8v6M15.5 11h6"/>',
+    instalar:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 7.5v6M9.5 11l2.5 2.5 2.5-2.5M10.5 18.5h3"/>',
+    backup:'<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 15.5V18a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.5"/>',
+    csv:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9.5h16M4 14.5h16M10 9.5V20"/>',
+    importar:'<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4.5 15.5V18a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.5"/>',
+    sair:'<path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14"/><path d="M10 8l-4 4 4 4M6 12h9.5"/>',
+    fechar:'<path d="M6 6l12 12M18 6 6 18"/>'
+  };
+  function iconeMenu(k){ return '<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONES_MENU[k]+'</svg>'; }
+  // uma linha do menu: ícone, título, explicação curta e seta
+  function linhaMenu(o){
+    var attrs=o.vista?'data-vista="'+o.vista+'"':'data-act="'+o.act+'"';
+    var h='<button type="button" class="menu-item mn-linha'+(o.ativo?' ativo':'')+(o.cls?' '+o.cls:'')+'" '+attrs+'>';
+    h+='<span class="mn-ico">'+iconeMenu(o.ico)+'</span>';
+    h+='<span class="mn-txt"><span class="mn-tit">'+o.tit+'</span>'+(o.sub?'<span class="mn-sub">'+o.sub+'</span>':'')+'</span>';
+    if(!o.semSeta) h+='<svg class="mn-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+    return h+'</button>';
+  }
+  function grupoMenu(titulo,linhas,extra){
+    if(!linhas.length) return '';
+    var h='<div class="mn-grupo'+(extra&&extra.cls?' '+extra.cls:'')+'">';
+    if(titulo) h+='<div class="mn-grupo-tit">'+titulo+'</div>';
+    h+='<div class="mn-cartao">'+linhas.join('')+'</div>';
+    if(extra&&extra.nota) h+='<p class="mn-nota">'+extra.nota+'</p>';
+    return h+'</div>';
+  }
   function menuLateralHTML(){
     var nome=window.__usuarioLogado&&window.__usuarioLogado();
+    var livre=!!(window.__loginLivre&&window.__loginLivre());
+    var apelido=String((cfg&&cfg.apelido)||nome||'');
+    apelido=apelido?apelido.charAt(0).toUpperCase()+apelido.slice(1):'';
     var h='';
     h+='<button type="button" class="menu-overlay'+(menuAberto?' aberto':'')+'" data-act="fechar-menu" aria-label="Fechar menu"'+(menuAberto?'':' tabindex="-1"')+'></button>';
-    h+='<aside class="menu-lateral'+(menuAberto?' aberto':'')+'" aria-hidden="'+(!menuAberto)+'"'+(menuAberto?'':' inert')+'>';
+    h+='<aside class="menu-lateral'+(menuAberto?' aberto':'')+'" role="dialog" aria-modal="true" aria-label="Menu" aria-hidden="'+(!menuAberto)+'"'+(menuAberto?'':' inert')+'>';
+    h+='<div class="mn-alca" aria-hidden="true"></div>';
+    // topo: quem está usando + fechar
+    h+='<div class="mn-topo">';
+    if(!livre){
+      h+='<div class="menu-avatar">'+(apelido?esc(apelido.charAt(0)):'?')+'</div>';
+      h+='<div class="mn-quem"><div class="menu-conta-nome">'+(apelido?esc(apelido):'Conta')+'</div>';
+      if(nome&&apelido.toLowerCase()!==String(nome).toLowerCase()) h+='<div class="mn-quem-sub">Usuário '+esc(nome)+'</div>';
+      else h+='<div class="mn-quem-sub">'+(contaPrincipal?'Conta da casa':'Sua conta')+'</div>';
+      h+='</div>';
+    } else {
+      h+='<div class="mn-quem"><div class="menu-conta-nome">Mais opções</div></div>';
+    }
+    h+='<button type="button" class="mn-fechar" data-act="fechar-menu" aria-label="Fechar menu">'+iconeMenu('fechar')+'</button>';
+    h+='</div>';
     // no celular, as telas que não cabem na barra de baixo vêm primeiro
-    h+='<div class="menu-secao menu-so-celular"><div class="menu-secao-titulo">Telas</div>';
-    [['financ','Financiamentos','Parcelas do carro e o que falta'],['invest','Investimentos','Carteira e rendimento']].forEach(function(a){
-      h+='<button class="menu-item menu-tela'+(vista===a[0]?' ativo':'')+'" data-vista="'+a[0]+'"><span><b>'+a[1]+'</b><small>'+a[2]+'</small></span><span class="linha-chev" aria-hidden="true">›</span></button>';
-    });
-    h+='</div>';
+    h+=grupoMenu('Outras telas',[
+      linhaMenu({vista:'financ',ico:'financ',tit:'Financiamentos',sub:'Parcelas e quanto falta',ativo:vista==='financ'}),
+      linhaMenu({vista:'invest',ico:'invest',tit:'Investimentos',sub:'Carteira e rendimento',ativo:vista==='invest'})
+    ],{cls:'menu-so-celular'});
+    var ajustes=[
+      linhaMenu({act:'gerenciar-cartoes',ico:'cartoes',tit:'Seus cartões',sub:'Nomes, fechamento e vencimento'}),
+      linhaMenu({act:'atalho-sms',ico:'sms',tit:'Lançar pelo SMS do banco',sub:'Gastos entram sozinhos'}),
+      linhaMenu({act:'renomear-empresa',ico:'aba',tit:cfg.semEmpresa?'Ligar aba da empresa':'Aba '+esc(nomeEmpresaCurto()),sub:cfg.semEmpresa?'Para quem fatura com trabalhos':'Mudar o nome da aba'})
+    ];
+    if(contaAdmin&&!livre) ajustes.push(linhaMenu({act:'convidar',ico:'convidar',tit:'Convidar alguém',sub:'Cada pessoa com os próprios dados'}));
+    if(window.__ios&&!window.__comoApp&&typeof dicaInstalarHTML==='function') ajustes.push(linhaMenu({act:'mostrar-dica-instalar',ico:'instalar',tit:'Instalar no iPhone',sub:'Abrir como app, em tela cheia'}));
+    h+=grupoMenu('Ajustes',ajustes);
+    // aparência: uma linha com o seletor
     var temaAtual=window.__temaPref?window.__temaPref():'auto';
-    h+='<div class="menu-secao"><div class="menu-secao-titulo">Aparência</div><div class="tema-opcoes" role="group" aria-label="Tema">';
+    h+='<div class="mn-grupo"><div class="mn-grupo-tit">Aparência</div><div class="mn-cartao mn-cartao-tema"><div class="tema-opcoes" role="group" aria-label="Tema">';
     [['auto','Automático'],['claro','Claro'],['escuro','Escuro']].forEach(function(o){ h+='<button type="button" class="tema-btn" data-tema="'+o[0]+'" aria-pressed="'+(temaAtual===o[0])+'">'+o[1]+'</button>'; });
-    h+='</div></div>';
-    if(window.__ios&&!window.__comoApp&&typeof dicaInstalarHTML==='function'){
-      h+='<div class="menu-secao"><div class="menu-secao-titulo">App</div>';
-      h+='<button class="menu-item" data-act="mostrar-dica-instalar">Instalar no iPhone</button></div>';
-    }
-    h+='<div class="menu-secao"><div class="menu-secao-titulo">Ajustes</div>';
-    h+='<button class="menu-item" data-act="gerenciar-cartoes">Seus cartões</button>';
-    h+='<button class="menu-item" data-act="atalho-sms">Lançar pelo SMS do banco</button>';
-    h+='<button class="menu-item" data-act="renomear-empresa">'+(cfg.semEmpresa?'Ligar aba de empresa / trabalhos':'Nome da aba '+esc(nomeEmpresaCurto()))+'</button>';
-    if(contaAdmin&&!(window.__loginLivre&&window.__loginLivre())) h+='<button class="menu-item" data-act="convidar">Convidar alguém</button>';
-    h+='</div>';
-    h+='<div class="menu-secao"><div class="menu-secao-titulo">Dados e backup</div>';
-    h+='<p class="menu-nota">Seus dados ficam no servidor e aparecem iguais em qualquer aparelho. Para ter uma cópia sua, baixe o backup de vez em quando.</p>';
-    h+='<button class="menu-item" data-act="export-backup">Baixar backup completo</button>';
-    h+='<button class="menu-item" data-act="export">Baixar planilha (CSV) do mês</button>';
-    h+='<button class="menu-item" data-act="import-backup">Importar backup</button>';
-    h+='</div>';
+    h+='</div></div></div>';
+    h+=grupoMenu('Dados e backup',[
+      linhaMenu({act:'export-backup',ico:'backup',tit:'Baixar backup completo',semSeta:true}),
+      linhaMenu({act:'export',ico:'csv',tit:'Baixar planilha do mês',sub:'Arquivo CSV, abre no Excel',semSeta:true}),
+      linhaMenu({act:'import-backup',ico:'importar',tit:'Importar backup',semSeta:true})
+    ],{nota:'Seus dados ficam guardados no servidor. Baixe um backup de vez em quando para ter uma cópia sua.'});
     // sem login (app aberto) não há conta nem botão Sair
-    if(!(window.__loginLivre&&window.__loginLivre())){
-      h+='<div class="menu-secao menu-conta-rodape"><div class="menu-conta-linha"><div class="menu-avatar">'+(nome?esc(nome.slice(0,1).toUpperCase()):'?')+'</div>';
-      h+='<div class="menu-conta-nome">'+(nome?esc(nome):'Conta')+'</div>';
-      h+='<button class="toolbtn" data-act="sair">Sair</button></div></div>';
-    }
-    h+='<button class="menu-item perigo" data-act="reset">Recomeçar do zero</button>';
+    var conta=[];
+    if(!livre) conta.push(linhaMenu({act:'sair',ico:'sair',tit:'Sair',semSeta:true,cls:'mn-sair'}));
+    h+=grupoMenu('',conta,{cls:'mn-grupo-conta'});
+    h+='<div class="mn-perigo"><button type="button" class="menu-item perigo" data-act="reset">Recomeçar do zero</button><p class="mn-nota">Apaga todos os meses desta conta. Não dá para desfazer.</p></div>';
     h+='</aside>';
     return h;
   }
@@ -3296,6 +3398,7 @@
     h+=menuLateralHTML();
     document.getElementById('app').innerHTML=h;
     document.documentElement.classList.toggle('com-folha',!!folha);
+    document.documentElement.classList.toggle('com-menu',!!menuAberto);
     aplicarTeclados();
     ajustarDescRev();
   }
@@ -3983,8 +4086,9 @@
     if(act==='import-backup'){ menuAberto=false; render(); document.getElementById('arqBackup').click(); return; }
     if(act==='export'){ menuAberto=false; exportarCSV(); render(); return; }
     if(act==='reset'){
-      if(!confirm(contaPrincipal?'Isso apaga tudo e volta para agosto vazio, só com a lista de contas fixas. Continuar?':'Isso apaga todos os meses e volta para o mês atual vazio. Continuar?')) return;
-      menuAberto=false;
+      menuAberto=false; render();
+      var certeza=await perguntarOpcoes('Recomeçar do zero?',(contaPrincipal?'Isso apaga todos os meses e volta para agosto vazio, só com a lista de contas fixas.':'Isso apaga todos os meses e volta para o mês atual vazio.')+' Não dá para desfazer. Se quiser, baixe um backup antes.',[{r:'sim',rot:'Apagar tudo',perigo:true},{r:'nao',rot:'Cancelar',sec:true}]);
+      if(certeza!=='sim') return;
       for(var k=0;k<meses.length;k++){ try{ await window.storage.delete(keyMes(meses[k])); }catch(e){} }
       try{ await window.storage.delete(KEY_CFG); }catch(e){}
       await iniciar(true); return;
