@@ -1048,6 +1048,17 @@
       try{ ok=await resp.json(); }catch(e){}
       return {key:k, value:v, version:ok.version||0};
     },
+    // várias chaves numa só chamada (abertura do app); chave que não existe
+    // simplesmente não vem em items. prefix (opcional) traz também a lista.
+    getMany: async function(keys,prefix){
+      var url='/api/kv?keys='+encodeURIComponent(keys.join(','));
+      if(prefix!=null) url+='&prefix='+encodeURIComponent(prefix);
+      var resp=await fetch(url);
+      if(resp.status===401) semAuth();
+      if(!resp.ok) throw new Error('Erro '+resp.status+' ao ler o servidor.');
+      var data=await resp.json();
+      return {items:data.items||{}, keys:data.keys||null};
+    },
     list: async function(prefix){
       var resp=await fetch('/api/kv?prefix='+encodeURIComponent(prefix||''));
       if(resp.status===401) semAuth();
@@ -1135,7 +1146,19 @@
   function keyMes(id){ return 'fin:mes:'+id; }
   // só "não existe" (404) vira null; qualquer outro erro (rede, 500, sessão) sobe,
   // pra nunca confundir falha temporária com "sem dados" e sobrescrever o que já existe
+  // Na abertura, as chaves são lidas de uma vez (preCarregar) e ficam aqui;
+  // cada sget/slist usa o que já veio em vez de ir ao servidor de novo.
+  var pre=null;
+  async function preCarregar(keys,prefix){
+    var r=await window.storage.getMany(keys,prefix);
+    pre={itens:r.items,pedidas:keys,prefixo:prefix,lista:r.keys};
+  }
   async function sget(k){
+    if(pre&&pre.pedidas.indexOf(k)>-1){
+      var p=pre.itens[k]; delete pre.itens[k]; pre.pedidas=pre.pedidas.filter(function(x){return x!==k;});
+      if(!p) return null;
+      var o=JSON.parse(p.value); lembrarBase(k,o,p.version,p.value); return o;
+    }
     try{ var r=await window.storage.get(k); }catch(e){ if(e&&e.notFound) return null; throw e; }
     if(!r) return null;
     var obj=JSON.parse(r.value);
@@ -1271,7 +1294,7 @@
       try{ render(); }catch(e){}
     },50);
   }
-  async function slist(p){ var r=await window.storage.list(p); return (r&&r.keys)?r.keys:[]; }
+  async function slist(p){ if(pre&&pre.lista&&pre.prefixo===p){ var l=pre.lista; pre.lista=null; return l; } var r=await window.storage.list(p); return (r&&r.keys)?r.keys:[]; }
 
   var cfg=null,mes=null,mesId=null,meses=[];
   var vista='mes', jobs=[], financ=[], filtroTipo='todos';
@@ -3320,8 +3343,14 @@
   window.addEventListener('pageshow',function(e){ if(e.persisted) sincronizarDoServidor(); });
 
   async function iniciar(forcar){
+    try{ return await iniciarComPre(forcar); } finally{ pre=null; }
+  }
+  async function iniciarComPre(forcar){
+    // uma só ida ao servidor traz tudo o que a abertura precisa
+    if(!forcar) await preCarregar([KEY_CFG,KEY_JOBS,'fin:jobs_seed_v2','fin:jobs_fix_mar',KEY_FIN,KEY_INVEST,KEY_MERCADO,keyMes(hojeId())],'fin:mes:');
     cfg=forcar?null:await sget(KEY_CFG);
     if(cfg&&cfg.versao!==VERSAO) cfg=null;
+    if(!cfg) pre=null; // caminho raro (primeira vez/migração): lê tudo ao vivo
     if(!cfg&&!forcar){
       var migrou=await migrarLocalParaServidor();
       if(migrou){ cfg=await sget(KEY_CFG); if(cfg&&cfg.versao!==VERSAO) cfg=null; }
