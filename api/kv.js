@@ -4,7 +4,8 @@
 // prefixo), então o front-end não precisou mudar a lógica, só o
 // transporte.
 const { sql } = require('@vercel/postgres');
-const { exigirAuth } = require('./_auth');
+const { exigirSessao } = require('./_auth');
+const contas = require('./_contas');
 
 let tabelaPronta = false;
 async function garantirTabela() {
@@ -21,7 +22,27 @@ async function garantirTabela() {
 }
 
 module.exports = async function handler(req, res) {
-  if (!exigirAuth(req, res)) return;
+  const sessao = exigirSessao(req, res);
+  if (!sessao) return;
+  const casa = sessao.casa;
+  // Toda chave que a tela manda é traduzida para a chave da casa de quem
+  // está logado; a casa principal usa as chaves como sempre foram.
+  const real = function (k) { return contas.chaveReal(casa, k); };
+  const daTela = function (k) { return contas.chaveDaTela(casa, k); };
+  // LIKE do prefixo, já dentro da casa. Na casa principal, as chaves das
+  // outras casas (que começam com "c:") ficam de fora de qualquer lista.
+  const likeDoPrefixo = function (p) { return real(p).replace(/[\\%_]/g, '\\$&') + '%'; };
+  const listar = async function (p) {
+    const { rows } = casa === contas.CASA_PRINCIPAL
+      ? await sql`SELECT key FROM kv WHERE key LIKE ${likeDoPrefixo(p)} AND key NOT LIKE ${contas.PREFIXO_CASAS + '%'} ORDER BY key`
+      : await sql`SELECT key FROM kv WHERE key LIKE ${likeDoPrefixo(p)} ORDER BY key`;
+    return rows.map((r) => daTela(r.key)).filter((k) => k != null);
+  };
+  const chaveRuim = function (k) {
+    if (contas.chaveValida(k)) return false;
+    res.status(400).json({ error: 'key inválida' });
+    return true;
+  };
   try {
     await garantirTabela();
 
@@ -30,25 +51,21 @@ module.exports = async function handler(req, res) {
       // opcionalmente, a lista de um prefixo) numa só ida ao servidor, em
       // vez de uma chamada por chave uma depois da outra.
       if (typeof req.query.keys === 'string') {
-        const chaves = req.query.keys.split(',').filter(Boolean).slice(0, 50);
+        const chaves = req.query.keys.split(',').filter(contas.chaveValida).slice(0, 50).map(real);
         const { rows } = chaves.length
           ? await sql`SELECT key, value, version FROM kv WHERE key = ANY(${chaves}::text[])`
           : { rows: [] };
         const itens = {};
-        rows.forEach((r) => { itens[r.key] = { value: r.value, version: Number(r.version) }; });
+        rows.forEach((r) => { itens[daTela(r.key)] = { value: r.value, version: Number(r.version) }; });
         const resposta = { items: itens };
         if (typeof req.query.prefix === 'string') {
-          const prefixo = req.query.prefix.replace(/[\\%_]/g, '\\$&') + '%';
-          const { rows: lista } = await sql`SELECT key FROM kv WHERE key LIKE ${prefixo} ORDER BY key`;
-          resposta.keys = lista.map((r) => r.key);
+          resposta.keys = await listar(req.query.prefix);
         }
         res.status(200).json(resposta);
         return;
       }
       if (typeof req.query.prefix === 'string') {
-        const prefixo = req.query.prefix.replace(/[\\%_]/g, '\\$&') + '%';
-        const { rows } = await sql`SELECT key FROM kv WHERE key LIKE ${prefixo} ORDER BY key`;
-        res.status(200).json({ keys: rows.map((r) => r.key) });
+        res.status(200).json({ keys: await listar(req.query.prefix) });
         return;
       }
       const key = req.query.key;
@@ -56,7 +73,8 @@ module.exports = async function handler(req, res) {
         res.status(400).json({ error: 'key ausente' });
         return;
       }
-      const { rows } = await sql`SELECT value, version FROM kv WHERE key = ${key}`;
+      if (chaveRuim(key)) return;
+      const { rows } = await sql`SELECT value, version FROM kv WHERE key = ${real(key)}`;
       if (!rows.length) {
         res.status(404).json({ error: 'not found' });
         return;
@@ -71,6 +89,8 @@ module.exports = async function handler(req, res) {
         res.status(400).json({ error: 'key ausente' });
         return;
       }
+      if (chaveRuim(key)) return;
+      const chave = real(key);
       const valor = req.body && req.body.value;
       if (typeof valor !== 'string') {
         res.status(400).json({ error: 'value precisa ser string' });
@@ -89,7 +109,7 @@ module.exports = async function handler(req, res) {
       // Sem baseVersion (importar backup, migração antiga), grava direto.
       const temBase = req.body && Object.prototype.hasOwnProperty.call(req.body, 'baseVersion');
       if (!temBase) {
-        const { rows } = await sql`INSERT INTO kv (key, value, updated_at, version) VALUES (${key}, ${valor}, now(), 1)
+        const { rows } = await sql`INSERT INTO kv (key, value, updated_at, version) VALUES (${chave}, ${valor}, now(), 1)
                   ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now(), version = kv.version + 1
                   RETURNING version`;
         res.status(200).json({ ok: true, version: Number(rows[0].version) });
@@ -101,15 +121,15 @@ module.exports = async function handler(req, res) {
         return;
       }
       const { rows: gravou } = base === 0
-        ? await sql`INSERT INTO kv (key, value, updated_at, version) VALUES (${key}, ${valor}, now(), 1)
+        ? await sql`INSERT INTO kv (key, value, updated_at, version) VALUES (${chave}, ${valor}, now(), 1)
                     ON CONFLICT (key) DO NOTHING RETURNING version`
         : await sql`UPDATE kv SET value = ${valor}, updated_at = now(), version = version + 1
-                    WHERE key = ${key} AND version = ${base} RETURNING version`;
+                    WHERE key = ${chave} AND version = ${base} RETURNING version`;
       if (gravou.length) {
         res.status(200).json({ ok: true, version: Number(gravou[0].version) });
         return;
       }
-      const { rows: atual } = await sql`SELECT value, version FROM kv WHERE key = ${key}`;
+      const { rows: atual } = await sql`SELECT value, version FROM kv WHERE key = ${chave}`;
       res.status(409).json({
         error: 'conflito',
         value: atual.length ? atual[0].value : null,
@@ -124,7 +144,8 @@ module.exports = async function handler(req, res) {
         res.status(400).json({ error: 'key ausente' });
         return;
       }
-      await sql`DELETE FROM kv WHERE key = ${key}`;
+      if (chaveRuim(key)) return;
+      await sql`DELETE FROM kv WHERE key = ${real(key)}`;
       res.status(200).json({ ok: true });
       return;
     }

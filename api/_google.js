@@ -9,6 +9,8 @@
 //   GOOGLE_CLIENT_SECRET  chave secreta desse cliente
 //   GOOGLE_EMAILS         JSON com os e-mails liberados e o usuário de cada
 //                         um, ex.: {"heloisa@gmail.com":"heloisa","izaldo@gmail.com":"izaldo"}
+//                         (esses entram na casa principal; qualquer outro
+//                         e-mail só entra se já tiver conta criada por convite)
 // Sem GOOGLE_CLIENT_ID o botão nem aparece na tela de entrada.
 const crypto = require('crypto');
 
@@ -56,6 +58,29 @@ function novoEstado(lembrar) {
 
 function cookieEstado(estado) {
   return COOKIE_ESTADO + '=' + estado + '; HttpOnly; Secure; SameSite=Lax; Path=/api; Max-Age=' + (MINUTOS_ESTADO * 60);
+}
+
+// Código de convite de quem está criando conta pelo Google: vai junto
+// num cookie curto, porque a ida e volta ao Google perde a página.
+const COOKIE_CONVITE = 'fin_convite';
+function cookieConvite(codigo) {
+  return COOKIE_CONVITE + '=' + encodeURIComponent(codigo) + '; HttpOnly; Secure; SameSite=Lax; Path=/api; Max-Age=' + (MINUTOS_ESTADO * 60);
+}
+function cookieConviteApagar() {
+  return COOKIE_CONVITE + '=; HttpOnly; Secure; SameSite=Lax; Path=/api; Max-Age=0';
+}
+function conviteDoCookie(req) {
+  return lerCookie(req, COOKIE_CONVITE);
+}
+
+// Usuário para uma conta nova criada pelo Google: a parte do e-mail antes
+// do @, só com letras/números/ponto/hífen.
+function usuarioDoEmail(email) {
+  let u = String(email || '').split('@')[0].toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9._-]/g, '').replace(/^[._-]+/, '').slice(0, 24);
+  if (u.length < 3) u = ('conta' + u).slice(0, 24);
+  return u;
 }
 
 function cookieEstadoApagar() {
@@ -111,5 +136,5 @@ async function emailDoCodigo(req, codigo) {
 
 module.exports = {
   googleConfigurado, emailsLiberados, novoEstado, cookieEstado, cookieEstadoApagar,
-  estadoConfere, urlGoogle, emailDoCodigo
+  estadoConfere, urlGoogle, emailDoCodigo, cookieConvite, cookieConviteApagar, conviteDoCookie, usuarioDoEmail
 };

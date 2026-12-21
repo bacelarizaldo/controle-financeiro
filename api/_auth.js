@@ -6,6 +6,7 @@
 // saber quem está logado.
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
+const contas = require('./_contas');
 
 const COOKIE = 'fin_session';
 const DIAS_LEMBRAR = 60;   // sessão longa, só quando a pessoa marca "lembrar de mim"
@@ -39,18 +40,28 @@ function usuarios() {
   }
 }
 
-// Agora é assíncrona: bcrypt.compare precisa recalcular o hash da senha
-// digitada e comparar com o hash guardado.
+// APP_USERS (você e o Izaldo) continua valendo e sempre cai na casa
+// principal, a dos dados de vocês. Quem não está lá é procurado na tabela
+// "usuarios" do banco (contas criadas por convite, cada uma na sua casa).
+// Devolve { usuario, casa } quando a senha confere, ou null.
 async function verificarLogin(usuario, senha) {
   const mapa = usuarios();
   const chave = Object.keys(mapa).filter(function (u) { return u.toLowerCase() === String(usuario || '').toLowerCase(); })[0];
   if (!chave) {
+    const conta = await contas.contaPorUsuario(usuario);
+    if (conta && conta.senha_hash) {
+      return (await bcrypt.compare(String(senha || ''), conta.senha_hash)) ? { usuario: conta.usuario, casa: conta.casa } : null;
+    }
     // usuário não existe: ainda assim roda um bcrypt.compare contra um
     // hash falso, pra gastar tempo parecido com o caso de usuário válido
     try { await bcrypt.compare(String(senha || ''), HASH_FALSO); } catch (e) {}
-    return false;
+    return null;
   }
-  const hashGuardado = mapa[chave];
+  const ok = await conferirSenhaPrincipal(chave, mapa[chave], senha);
+  return ok ? { usuario: chave, casa: contas.CASA_PRINCIPAL } : null;
+}
+
+async function conferirSenhaPrincipal(chave, hashGuardado, senha) {
   if (!hashGuardado) return false;
   if (String(hashGuardado).indexOf('$2') !== 0) {
     // Transição: APP_USERS ainda com senha em texto puro (não começa com
@@ -70,8 +81,22 @@ async function verificarLogin(usuario, senha) {
   return bcrypt.compare(String(senha || ''), hashGuardado);
 }
 
-function assinar(exp, usuario) {
-  const payload = exp + '|' + encodeURIComponent(usuario);
+// Nomes reservados para a casa principal: os de APP_USERS e os usuários
+// para onde GOOGLE_EMAILS aponta. Ninguém consegue se cadastrar com eles.
+function usuariosPrincipais() {
+  const nomes = {};
+  try { Object.keys(usuarios()).forEach(function (u) { nomes[u.toLowerCase()] = true; }); } catch (e) {}
+  try {
+    const g = JSON.parse(process.env.GOOGLE_EMAILS || '{}');
+    Object.keys(g).forEach(function (e) { if (g[e]) nomes[String(g[e]).toLowerCase()] = true; });
+  } catch (e) {}
+  return nomes;
+}
+
+// O cookie leva também a casa (o conjunto de dados) da pessoa. Como é
+// assinado, ninguém consegue trocar a casa mexendo no cookie.
+function assinar(exp, usuario, casa) {
+  const payload = exp + '|' + encodeURIComponent(usuario) + '|' + encodeURIComponent(casa);
   const h = crypto.createHmac('sha256', segredo()).update(payload).digest('hex');
   return payload + '.' + h;
 }
@@ -93,7 +118,14 @@ function valido(token) {
   const partes = payload.split('|');
   const exp = parseInt(partes[0], 10);
   if (!exp || Date.now() >= exp) return null;
-  return decodeURIComponent(partes.slice(1).join('|'));
+  const usuario = decodeURIComponent(partes[1] || '');
+  if (!usuario) return null;
+  let casa = partes.length > 2 ? decodeURIComponent(partes[2]) : null;
+  // Cookies de antes das contas separadas não têm casa: só existiam para
+  // você e o Izaldo, então valem para a casa principal se o nome bater.
+  if (!casa) casa = usuariosPrincipais()[usuario.toLowerCase()] ? contas.CASA_PRINCIPAL : null;
+  if (!casa) return null;
+  return { usuario, casa };
 }
 
 function parseCookies(req) {
@@ -109,18 +141,35 @@ function parseCookies(req) {
   return out;
 }
 
-// Retorna o nome do usuário logado, ou null se não autenticado.
-function autenticado(req) {
+// Retorna { usuario, casa } de quem está logado, ou null.
+function sessao(req) {
   return valido(parseCookies(req)[COOKIE]);
 }
 
-function exigirAuth(req, res) {
-  if (!loginObrigatorio()) return true;
-  if (!autenticado(req)) {
-    res.status(401).json({ error: 'Não autenticado.' });
-    return false;
+// Retorna o nome do usuário logado, ou null se não autenticado.
+function autenticado(req) {
+  const s = sessao(req);
+  return s ? s.usuario : null;
+}
+
+// Devolve a sessão ({ usuario, casa }) ou responde 401 e devolve null.
+// Com o login desligado todo mundo cai na casa principal, como antes.
+function exigirSessao(req, res) {
+  if (!loginObrigatorio()) {
+    let s = null;
+    try { s = sessao(req); } catch (e) {}
+    return s || { usuario: null, casa: contas.CASA_PRINCIPAL };
   }
-  return true;
+  const s = sessao(req);
+  if (!s) {
+    res.status(401).json({ error: 'Não autenticado.' });
+    return null;
+  }
+  return s;
+}
+
+function exigirAuth(req, res) {
+  return !!exigirSessao(req, res);
 }
 
 // lembrar=true: cookie persistente de 60 dias (Max-Age), como antes.
@@ -129,10 +178,11 @@ function exigirAuth(req, res) {
 // 12h mesmo que o navegador/PWA mantenha o cookie vivo além disso. É
 // esse o "ciclo de login" pedido: sem marcar lembrar, a sessão não dura
 // pra sempre só por manter o app aberto/instalado.
-function cookieLogin(usuario, lembrar) {
+function cookieLogin(usuario, lembrar, casa) {
+  if (!casa) throw new Error('cookieLogin sem casa.');
   const ms = lembrar ? DIAS_LEMBRAR * 24 * 60 * 60 * 1000 : HORAS_PADRAO * 60 * 60 * 1000;
   const exp = Date.now() + ms;
-  let cookie = COOKIE + '=' + assinar(exp, usuario) + '; HttpOnly; Secure; SameSite=Lax; Path=/';
+  let cookie = COOKIE + '=' + assinar(exp, usuario, casa) + '; HttpOnly; Secure; SameSite=Lax; Path=/';
   if (lembrar) cookie += '; Max-Age=' + Math.floor(ms / 1000);
   return cookie;
 }
@@ -141,4 +191,4 @@ function cookieLogout() {
   return COOKIE + '=; HttpOnly; Secure; SameSite=Lax; Max-Age=0; Path=/';
 }
 
-module.exports = { autenticado, exigirAuth, loginObrigatorio, cookieLogin, cookieLogout, verificarLogin };
+module.exports = { autenticado, sessao, exigirSessao, exigirAuth, loginObrigatorio, cookieLogin, cookieLogout, verificarLogin, usuariosPrincipais };

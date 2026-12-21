@@ -466,6 +466,15 @@
   .escopo-btn.sec{background:#F1F2EE;color:var(--ink)}
   .escopo-btn:focus-visible{outline:2px solid #A9CE46;outline-offset:2px}
   @keyframes escopoIn{from{opacity:0}to{opacity:1}}
+  .ov-campo{width:100%;height:44px;border-radius:12px;border:1px solid var(--rule,#DADDD8);background:transparent;color:inherit;font:inherit;font-size:15px;padding:0 12px;margin-bottom:12px;box-sizing:border-box}
+  .ov-lista{max-height:46vh;overflow:auto}
+  .cv-novo .escopo-acoes{margin-bottom:14px}
+  .cv-lista{margin-top:16px}
+  .cv-tit{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:6px}
+  .cv-linha{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--rule-soft,#EEE);font-size:13.5px}
+  .cv-cod{font-family:ui-monospace,Menlo,monospace;font-weight:650;letter-spacing:.05em}
+  .cv-st{flex:1;color:var(--muted)}
+  .topbar .renomear-emp{margin-left:auto}
   .data-hoje{height:39px;padding:0 11px;border-radius:11px;border:1px solid rgba(169,206,70,.4);background:transparent;color:#CFE68A;font-weight:650;font-size:12.5px;cursor:pointer;font-family:inherit;white-space:nowrap}
   .pq-data{display:flex;gap:6px;align-items:center}
   .dh-ico{display:none;width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
@@ -1138,6 +1147,7 @@
   #app .lg-olho:hover{background:var(--elevado);color:var(--ink)}
   .lg-lembrar{display:flex;align-items:center;gap:10px;margin:4px 0 24px;font-size:14px;color:var(--muted);cursor:pointer;user-select:none}
   .lg-lembrar input{width:18px;height:18px;margin:0;accent-color:var(--laranja);cursor:pointer}
+  #app .lg-link{display:block;margin:14px auto 0;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
   #app .lg-btn{width:100%;height:54px;border:0;border-radius:999px;background:var(--laranja);color:#fff;font-size:16.5px;font-weight:700;letter-spacing:-.01em;transition:background .15s,transform .05s}
   #app .lg-btn:hover{background:#E05A0F}
   #app .lg-btn:active{transform:scale(.995)}
@@ -1302,6 +1312,8 @@
   function dataCurta(d){ if(!d) return ''; var p=d.split('-'); return p[2]+'/'+p[1]; }
 
   var KEY_CFG='fin:config';
+  // false para contas criadas por convite (dados próprios, começam vazios)
+  var contaPrincipal=true;
   var VERSAO=3;
   function keyMes(id){ return 'fin:mes:'+id; }
   // só "não existe" (404) vira null; qualquer outro erro (rede, 500, sessão) sobe,
@@ -1531,6 +1543,23 @@
       ]
     };
   }
+  // Conta criada por convite começa vazia: nada dos dados da casa principal
+  // (cartões, contas fixas, IB Filmes) entra nela.
+  function cfgVazio(){
+    return {
+      versao:VERSAO,
+      nomeEmpresa:'Minha empresa',
+      contas:[
+        {id:'cartao1',nome:'Meu cartão',tipo:'cartao'},
+        {id:'pix',nome:'Pix',tipo:'pix'}
+      ],
+      entradasFixas:[],
+      contasFixas:[]
+    };
+  }
+  // nome da aba de jobs: "IB Filmes" para vocês; cada conta pode trocar
+  function nomeEmpresa(){ return (cfg&&cfg.nomeEmpresa)||(contaPrincipal?'IB Filmes':'Minha empresa'); }
+  function nomeEmpresaCurto(){ var n=nomeEmpresa(); return n.length>12?n.slice(0,11)+'…':n; }
   function fixasDoCfg(c){
     return c.contasFixas.map(function(f){
       return {id:uid(),refId:f.id,nome:f.nome,dia:f.dia,valor:f.valor,categoria:f.categoria,pago:false};
@@ -1794,9 +1823,9 @@
     var h='';
     h+='<div class="topbar"><div class="mesnav">';
     h+='<button class="arrow" data-nav="ant" '+(idx<=0?'disabled':'')+' aria-label="Mês anterior">‹</button>';
-    h+='<h1>IB Filmes · '+esc(nomeMesCurto(mesId))+'</h1>';
+    h+='<h1>'+esc(nomeEmpresa())+' · '+esc(nomeMesCurto(mesId))+'</h1>';
     h+='<button class="arrow" data-nav="prox" aria-label="Próximo mês">›</button>';
-    h+='</div></div>';
+    h+='</div><button type="button" class="toolbtn renomear-emp" data-act="renomear-empresa" aria-label="Trocar o nome desta aba">Renomear</button></div>';
 
     h+='<div class="hero hero-jobs">'+botaoOlho()+'<div class="hero-label">Faturamento da produtora em '+esc(nomeMesCurto(mesId))+'</div>';
     h+='<div class="hero-num">'+moneyExib(totMes)+'</div>';
@@ -1807,7 +1836,7 @@
     h+='</div></div>';
 
     var hFim='';
-    hFim+='<section style="margin-top:28px"><div class="sec-head"><h2>Faturamento da IB Filmes em '+esc(ano)+'</h2><span class="sec-total">'+moneyExib(porMes.reduce(function(a,b){return a+b;},0))+'</span></div>';
+    hFim+='<section style="margin-top:28px"><div class="sec-head"><h2>Faturamento da '+esc(nomeEmpresa())+' em '+esc(ano)+'</h2><span class="sec-total">'+moneyExib(porMes.reduce(function(a,b){return a+b;},0))+'</span></div>';
     hFim+=barras(porMes, MESES.map(function(x){return x.slice(0,3);}), curIdx);
     hFim+='<div class="sec-note">Soma dos jobs de cada mês. Em laranja, o mês aberto.</div></section>';
 
@@ -2782,7 +2811,7 @@
     if(secaoMesAberta('entradas')){
       h+='<div class="sec-recolhivel-conteudo"><div class="lista">';
       if(nj.length){
-        h+='<div class="linha"><button type="button" class="linha-main" data-vista="jobs"><span class="linha-txt"><span class="linha-nome">IB Filmes</span><span class="linha-sub">'+nj.length+(nj.length===1?' job no mês':' jobs no mês')+'</span></span>';
+        h+='<div class="linha"><button type="button" class="linha-main" data-vista="jobs"><span class="linha-txt"><span class="linha-nome">'+esc(nomeEmpresa())+'</span><span class="linha-sub">'+nj.length+(nj.length===1?' job no mês':' jobs no mês')+'</span></span>';
         h+='<span class="linha-val val">'+moneyExib(totJobsMes(mesId))+'</span><span class="linha-chev" aria-hidden="true">›</span></button></div>';
       }
       if(+m.repasse) h+='<div class="linha"><div class="linha-main estatica"><span class="linha-txt"><span class="linha-nome">Sobra de '+esc(nomeMesCurto(antId(mesId)))+'</span></span><span class="linha-val val">'+moneyExib(m.repasse)+'</span></div></div>';
@@ -2791,7 +2820,7 @@
         h+='<span class="linha-val val">'+moneyExib(e.valor)+'</span></button></div>';
       });
       h+='</div>';
-      if(semEntrada) h+='<div class="vazio">Nenhuma entrada neste mês. Jobs da IB Filmes aparecem aqui sozinhos.</div>';
+      if(semEntrada) h+='<div class="vazio">Nenhuma entrada neste mês. Jobs da '+esc(nomeEmpresa())+' aparecem aqui sozinhos.</div>';
       h+='</div>';
     }
     h+='</section>';
@@ -2905,7 +2934,7 @@
   function formNovoHTML(){
     var cartoes=cfg.contas.filter(function(c){return c.tipo==='cartao';});
     var h='<div class="seg seg-largo" role="group" aria-label="O que lançar">';
-    [['gasto','Gasto'],['fixa','Conta fixa'],['job','Job IB Filmes']].forEach(function(t){
+    [['gasto','Gasto'],['fixa','Conta fixa'],['job','Job '+esc(nomeEmpresaCurto())]].forEach(function(t){
       h+='<button type="button" class="seg-btn" data-novo-tipo="'+t[0]+'" aria-pressed="'+(novoTipo===t[0])+'">'+t[1]+'</button>';
     });
     h+='</div>';
@@ -3134,6 +3163,11 @@
       h+='<div class="menu-secao"><div class="menu-secao-titulo">App</div>';
       h+='<button class="menu-item" data-act="mostrar-dica-instalar">Instalar no iPhone</button></div>';
     }
+    h+='<div class="menu-secao"><div class="menu-secao-titulo">Ajustes</div>';
+    h+='<button class="menu-item" data-act="gerenciar-cartoes">Seus cartões</button>';
+    h+='<button class="menu-item" data-act="renomear-empresa">Nome da aba '+esc(nomeEmpresaCurto())+'</button>';
+    if(contaPrincipal&&!(window.__loginLivre&&window.__loginLivre())) h+='<button class="menu-item" data-act="convidar">Convidar alguém</button>';
+    h+='</div>';
     h+='<div class="menu-secao"><div class="menu-secao-titulo">Dados e backup</div>';
     h+='<p class="menu-nota">Seus dados ficam no servidor e aparecem iguais em qualquer aparelho. Para ter uma cópia sua, baixe o backup de vez em quando.</p>';
     h+='<button class="menu-item" data-act="export-backup">Baixar backup completo</button>';
@@ -3180,7 +3214,7 @@
   function iconeNav(k){ return '<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONES_NAV[k]+'</svg>'; }
 
   function render(){
-    var ABAS=[['mes','Início'],['resumo','Resumo'],['jobs','IB Filmes'],['cartoes','Cartões'],['financ','Financiamentos'],['invest','Investimentos']];
+    var ABAS=[['mes','Início'],['resumo','Resumo'],['jobs',esc(nomeEmpresa())],['cartoes','Cartões'],['financ','Financiamentos'],['invest','Investimentos']];
     // topo (computador): marca + todas as abas + menu, numa barra fixa que não se sobrepõe
     var h='<header class="topo"><div class="topo-in">';
     h+='<div class="marca"><img src="/favicon.svg" alt="" width="26" height="26"><span>Finanças</span></div>';
@@ -3193,7 +3227,7 @@
     // barra de baixo (celular): 4 telas principais + "Mais"
     var emMais=(vista==='financ'||vista==='invest');
     h+='<nav class="nav-baixo" aria-label="Telas">';
-    [['mes','Início'],['resumo','Resumo'],['cartoes','Cartões'],['jobs','IB Filmes']].forEach(function(a){
+    [['mes','Início'],['resumo','Resumo'],['cartoes','Cartões'],['jobs',esc(nomeEmpresaCurto())]].forEach(function(a){
       h+='<button class="nb-item" data-vista="'+a[0]+'" aria-pressed="'+(vista===a[0])+'">'+iconeNav(a[0])+'<span>'+a[1]+'</span></button>';
     });
     h+='<button class="nb-item" data-act="toggle-menu" aria-pressed="'+(emMais||menuAberto)+'">'+iconeNav('mais')+'<span>'+(vista==='financ'?'Financ.':(vista==='invest'?'Invest.':'Mais'))+'</span></button>';
@@ -3240,6 +3274,151 @@
   }
 
   async function salvar(){ await sset(keyMes(mesId),mes); }
+
+  // janela simples com um campo de texto; devolve o texto (sem espaços nas
+  // pontas) ou null se a pessoa cancelar
+  function pedirTexto(titulo,detalhe,valor,max){
+    return new Promise(function(resolve){
+      var ov=document.createElement('div'); ov.className='escopo-ov';
+      ov.innerHTML='<form class="escopo-card" role="dialog" aria-modal="true">'+
+        '<div class="escopo-tit"></div><div class="escopo-det"></div>'+
+        '<input class="ov-campo" type="text" autocomplete="off">'+
+        '<div class="escopo-acoes"><button type="button" class="escopo-btn sec" data-r="cancelar">Cancelar</button>'+
+        '<button type="submit" class="escopo-btn">Salvar</button></div></form>';
+      ov.querySelector('.escopo-card').setAttribute('aria-label',titulo);
+      ov.querySelector('.escopo-tit').textContent=titulo;
+      ov.querySelector('.escopo-det').textContent=detalhe||'';
+      var campo=ov.querySelector('.ov-campo'); campo.value=valor||''; campo.maxLength=max||60;
+      function fim(r){ ov.remove(); document.removeEventListener('keydown',tecla); resolve(r); }
+      function tecla(e){ if(e.key==='Escape') fim(null); }
+      ov.querySelector('form').addEventListener('submit',function(e){ e.preventDefault(); var v=campo.value.trim(); fim(v||null); });
+      ov.addEventListener('click',function(e){ if(e.target.closest('[data-r="cancelar"]')||e.target===ov) fim(null); });
+      document.addEventListener('keydown',tecla);
+      document.body.appendChild(ov);
+      campo.focus(); campo.select();
+    });
+  }
+
+  // renomear e incluir cartões (as contas do tipo cartão do cfg)
+  function gerenciarCartoes(){
+    return new Promise(function(resolve){
+      var cartoes=cfg.contas.filter(function(c){return c.tipo==='cartao';});
+      var ov=document.createElement('div'); ov.className='escopo-ov';
+      var h='<form class="escopo-card" role="dialog" aria-modal="true" aria-label="Seus cartões">'+
+        '<div class="escopo-tit">Seus cartões</div><div class="escopo-det">Troque o nome de um cartão ou inclua outro. Para tirar um cartão, deixe o nome em branco (só dá se ele não tiver compras).</div>'+
+        '<div class="ov-lista">';
+      cartoes.forEach(function(c){ h+='<input class="ov-campo" type="text" maxlength="40" data-cartao="'+esc(c.id)+'" value="'+esc(c.nome)+'" aria-label="Nome do cartão">'; });
+      h+='<input class="ov-campo" type="text" maxlength="40" data-cartao="" placeholder="+ Novo cartão" aria-label="Nome do novo cartão">';
+      h+='</div><div class="escopo-acoes"><button type="button" class="escopo-btn sec" data-r="cancelar">Cancelar</button>'+
+        '<button type="submit" class="escopo-btn">Salvar</button></div></form>';
+      ov.innerHTML=h;
+      function fim(){ ov.remove(); document.removeEventListener('keydown',tecla); resolve(); }
+      function tecla(e){ if(e.key==='Escape') fim(); }
+      ov.querySelector('form').addEventListener('submit',async function(e){
+        e.preventDefault();
+        // cartão com compra em qualquer mês não pode sair (a compra ficaria sem cartão)
+        var usadosAlgumMes={};
+        var querTirar=Array.prototype.some.call(ov.querySelectorAll('[data-cartao]'),function(i){ return i.dataset.cartao&&!i.value.trim(); });
+        if(querTirar){
+          for(var mi=0;mi<meses.length;mi++){
+            var mm=meses[mi]===mesId?mes:await sget(keyMes(meses[mi]));
+            ((mm&&mm.lancamentos)||[]).forEach(function(l){ usadosAlgumMes[l.conta]=true; });
+          }
+        }
+        var mudou=false, bloqueado=null;
+        ov.querySelectorAll('[data-cartao]').forEach(function(inp){
+          var id=inp.dataset.cartao, nome=inp.value.trim();
+          if(!id){
+            if(!nome) return;
+            cfg.contas.splice(cfg.contas.length-(cfg.contas[cfg.contas.length-1]&&cfg.contas[cfg.contas.length-1].tipo==='pix'?1:0),0,{id:'c'+uid(),nome:nome,tipo:'cartao'});
+            mudou=true; return;
+          }
+          var c=cfg.contas.filter(function(x){return x.id===id;})[0]; if(!c) return;
+          if(!nome){
+            var restantes=cfg.contas.filter(function(x){return x.tipo==='cartao';}).length;
+            if(usadosAlgumMes[id]||restantes<=1){ bloqueado=c.nome; return; }
+            cfg.contas=cfg.contas.filter(function(x){return x.id!==id;}); mudou=true; return;
+          }
+          if(nome!==c.nome){ c.nome=nome; mudou=true; }
+        });
+        fim();
+        if(mudou){ await sset(KEY_CFG,cfg); if(!cfg.contas.some(function(c){return c.id===imp.conta;})) imp.conta=cfg.contas[0].id; render(); toast('Cartões atualizados.'); }
+        if(bloqueado) toast('Não tirei o '+bloqueado+': ele tem compras lançadas ou é o único cartão.');
+      });
+      ov.addEventListener('click',function(e){ if(e.target.closest('[data-r="cancelar"]')||e.target===ov) fim(); });
+      document.addEventListener('keydown',tecla);
+      document.body.appendChild(ov);
+    });
+  }
+
+  // convites para outras pessoas criarem conta própria (só a conta principal vê)
+  function abrirConvites(){
+    var ov=document.createElement('div'); ov.className='escopo-ov';
+    ov.innerHTML='<div class="escopo-card" role="dialog" aria-modal="true" aria-label="Convidar alguém">'+
+      '<div class="escopo-tit">Convidar alguém</div>'+
+      '<div class="escopo-det">A pessoa cria a conta dela pelo link, com usuário e senha ou com o Google. Ela começa com o app vazio e não vê nada dos seus dados. Cada link vale para uma pessoa só, por 7 dias.</div>'+
+      '<div class="cv-novo"></div>'+
+      '<div class="escopo-acoes"><button type="button" class="escopo-btn sec" data-r="fechar">Fechar</button>'+
+      '<button type="button" class="escopo-btn" data-r="gerar">Criar link de convite</button></div>'+
+      '<div class="cv-lista"></div></div>';
+    function fim(){ ov.remove(); document.removeEventListener('keydown',tecla); }
+    function tecla(e){ if(e.key==='Escape') fim(); }
+    function dataCv(iso){ var d=new Date(iso); return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2); }
+    async function carregarLista(){
+      var alvo=ov.querySelector('.cv-lista');
+      try{
+        var r=await fetch('/api/convites'); var d=await r.json();
+        if(!r.ok) throw new Error(d.error||'');
+        alvo.innerHTML='';
+        if(!d.convites.length) return;
+        var tit=document.createElement('div'); tit.className='cv-tit'; tit.textContent='Convites recentes'; alvo.appendChild(tit);
+        d.convites.forEach(function(c){
+          var lin=document.createElement('div'); lin.className='cv-linha';
+          var cod=document.createElement('span'); cod.className='cv-cod'; cod.textContent=c.codigo; lin.appendChild(cod);
+          var st=document.createElement('span'); st.className='cv-st';
+          var vencido=new Date(c.expiraEm)<new Date();
+          st.textContent=c.usadoPor?('usado por '+c.usadoPor):(vencido?'vencido':'livre até '+dataCv(c.expiraEm));
+          lin.appendChild(st);
+          if(!c.usadoPor&&!vencido){
+            var b=document.createElement('button'); b.type='button'; b.className='toolbtn'; b.textContent='Cancelar';
+            b.addEventListener('click',async function(){ await fetch('/api/convites?codigo='+encodeURIComponent(c.codigo),{method:'DELETE'}); carregarLista(); });
+            lin.appendChild(b);
+          }
+          alvo.appendChild(lin);
+        });
+      }catch(e){ alvo.textContent=''; }
+    }
+    async function gerar(){
+      var btn=ov.querySelector('[data-r="gerar"]'); btn.disabled=true; btn.textContent='Criando…';
+      try{
+        var r=await fetch('/api/convites',{method:'POST'}); var d=await r.json();
+        if(!r.ok) throw new Error(d.error||'Não consegui criar o convite.');
+        var box=ov.querySelector('.cv-novo'); box.innerHTML='';
+        var campo=document.createElement('input'); campo.className='ov-campo'; campo.readOnly=true; campo.value=d.link; campo.setAttribute('aria-label','Link do convite');
+        box.appendChild(campo);
+        var acoes=document.createElement('div'); acoes.className='escopo-acoes';
+        var copiar=document.createElement('button'); copiar.type='button'; copiar.className='escopo-btn sec'; copiar.textContent='Copiar link';
+        copiar.addEventListener('click',async function(){ try{ await navigator.clipboard.writeText(d.link); copiar.textContent='Copiado'; }catch(e){ campo.select(); } });
+        acoes.appendChild(copiar);
+        if(navigator.share){
+          var comp=document.createElement('button'); comp.type='button'; comp.className='escopo-btn'; comp.textContent='Enviar';
+          comp.addEventListener('click',function(){ navigator.share({title:'Convite para o Financeiro',text:'Crie sua conta no meu app de finanças (seus dados ficam só com você):',url:d.link}).catch(function(){}); });
+          acoes.appendChild(comp);
+        }
+        box.appendChild(acoes);
+        btn.textContent='Criar outro link';
+        carregarLista();
+      }catch(e){ toast(e.message||'Não consegui criar o convite.'); btn.textContent='Criar link de convite'; }
+      btn.disabled=false;
+    }
+    ov.addEventListener('click',function(e){
+      if(e.target.closest('[data-r="fechar"]')||e.target===ov) return fim();
+      if(e.target.closest('[data-r="gerar"]')) gerar();
+    });
+    document.addEventListener('keydown',tecla);
+    document.body.appendChild(ov);
+    carregarLista();
+  }
 
   // pergunta se a mudança de valor vale só para este mês ou também para os próximos
   function perguntarEscopo(titulo,detalhe){
@@ -3290,8 +3469,8 @@
     var csv='\ufeff'+L.map(function(l){return l.map(celulaCSV).join(';');}).join('\r\n');
     var a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
-    a.download='ib-filmes-'+mesId+'.csv'; a.click();
-    toast('Jobs da IB Filmes de '+nomeMesCurto(mesId)+' baixados.');
+    a.download=(nomeEmpresa().toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'jobs')+'-'+mesId+'.csv'; a.click();
+    toast('Jobs da '+nomeEmpresa()+' de '+nomeMesCurto(mesId)+' baixados.');
   }
 
   async function exportarBackup(){
@@ -3610,13 +3789,21 @@
     if(act==='import-backup'){ menuAberto=false; render(); document.getElementById('arqBackup').click(); return; }
     if(act==='export'){ menuAberto=false; exportarCSV(); render(); return; }
     if(act==='reset'){
-      if(!confirm('Isso apaga tudo e volta para agosto vazio, só com a lista de contas fixas. Continuar?')) return;
+      if(!confirm(contaPrincipal?'Isso apaga tudo e volta para agosto vazio, só com a lista de contas fixas. Continuar?':'Isso apaga todos os meses e volta para o mês atual vazio. Continuar?')) return;
       menuAberto=false;
       for(var k=0;k<meses.length;k++){ try{ await window.storage.delete(keyMes(meses[k])); }catch(e){} }
       try{ await window.storage.delete(KEY_CFG); }catch(e){}
       await iniciar(true); return;
     }
     if(act==='sair'){ menuAberto=false; await window.__sairApp(); return; }
+    if(act==='renomear-empresa'){
+      menuAberto=false; render();
+      var novoNome=await pedirTexto('Nome desta aba','É onde ficam os jobs e o faturamento da sua empresa ou produtora.',nomeEmpresa(),40);
+      if(novoNome==null||novoNome===nomeEmpresa()) return;
+      cfg.nomeEmpresa=novoNome; await sset(KEY_CFG,cfg); render(); toast('Aba renomeada para '+novoNome+'.'); return;
+    }
+    if(act==='gerenciar-cartoes'){ menuAberto=false; render(); await gerenciarCartoes(); return; }
+    if(act==='convidar'){ menuAberto=false; render(); abrirConvites(); return; }
   });
 
   function soImagens(lista){
@@ -3875,7 +4062,10 @@
     await sset('fin:jobs_seed_v2',true);
   }
 
+  // primeiro mês de uma casa vazia: agosto/2026 para vocês (como sempre foi), o mês atual para contas novas
+  function mesInicial(){ return contaPrincipal?'2026-08':hojeId(); }
   async function garantirDraHeloisa(){
+    if(!contaPrincipal) return;
     var ja=mes.entradas.some(function(e){ return /helo[ií]sa/i.test(e.nome||''); });
     if(ja) return;
     var tpl=cfg.entradasFixas.filter(function(e){return /helo[ií]sa/i.test(e.nome||'');})[0];
@@ -3944,26 +4134,25 @@
     cfg=forcar?null:await sget(KEY_CFG);
     if(cfg&&cfg.versao!==VERSAO) cfg=null;
     if(!cfg) pre=null; // caminho raro (primeira vez/migração): lê tudo ao vivo
-    if(!cfg&&!forcar){
+    if(!cfg&&!forcar&&contaPrincipal){
       var migrou=await migrarLocalParaServidor();
       if(migrou){ cfg=await sget(KEY_CFG); if(cfg&&cfg.versao!==VERSAO) cfg=null; }
     }
     if(!cfg){
       var antigos=await slist('fin:mes:');
       for(var j=0;j<antigos.length;j++){ try{ await window.storage.delete(antigos[j]); }catch(e){} }
-      cfg=cfgSemente();
+      cfg=contaPrincipal?cfgSemente():cfgVazio();
       await sset(KEY_CFG,cfg);
-      await sset(keyMes('2026-08'),mesNovo('2026-08',cfg));
+      await sset(keyMes(mesInicial()),mesNovo(mesInicial(),cfg));
     }
     meses=await carregarMeses();
     jobs=await sget(KEY_JOBS)||[];
-    await corrigirSeedJobs();
-    await corrigirMarco();
+    if(contaPrincipal){ await corrigirSeedJobs(); await corrigirMarco(); }
     financ=await sget(KEY_FIN)||[];
     investimentos=await sget(KEY_INVEST)||[];
     mercado=await sget(KEY_MERCADO)||{};
     mercado={cdi:mercado.cdi||[],selic:mercado.selic||[],acoes:mercado.acoes||{},tesouro:mercado.tesouro||[],atualizadoEm:mercado.atualizadoEm||null};
-    if(!meses.length){ await sset(keyMes('2026-08'),mesNovo('2026-08',cfg)); meses=['2026-08']; }
+    if(!meses.length){ await sset(keyMes(mesInicial()),mesNovo(mesInicial(),cfg)); meses=[mesInicial()]; }
     var alvo=meses.indexOf(hojeId())>-1?hojeId():meses[meses.length-1];
     mesId=alvo; mes=await sget(keyMes(alvo))||mesNovo(alvo,cfg);
     imp.conta=cfg.contas[0].id;
@@ -3995,22 +4184,16 @@
     return h;
   }
 
+  // ?convite=CODIGO no link: a tela de entrada vira "Crie sua conta"
+  var conviteAtual=(function(){ var m=/[?&]convite=([A-Za-z0-9]+)/.exec(location.search); return m?m[1].toUpperCase():null; })();
+  var conviteOk=null; // null = ainda não conferido
+
   function telaLogin(msgErro){
+    if(conviteAtual) return telaCadastro(msgErro);
     var usuarioAntes=(document.getElementById('login-usuario')||{}).value||'';
     var lembrarAntes=!!(document.getElementById('login-lembrar')||{}).checked;
     document.getElementById('app').innerHTML=
-      '<div class="lg">'+
-        '<aside class="lg-painel">'+
-          '<div class="lg-marca">'+
-            '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#F26A1B"/><rect x="7" y="17" width="4.5" height="8" rx="1.6" fill="#fff" opacity=".55"/><rect x="13.75" y="13" width="4.5" height="12" rx="1.6" fill="#fff" opacity=".8"/><rect x="20.5" y="8" width="4.5" height="17" rx="1.6" fill="#fff"/></svg>'+
-            'Financeiro'+
-          '</div>'+
-          '<div class="lg-blocos" aria-hidden="true">'+blocosLogin()+'</div>'+
-          '<div class="lg-frase">'+
-            '<h2>Seu dinheiro,<br>mês a mês.</h2>'+
-            '<p>Contas fixas, cartões, IB Filmes, financiamentos e investimentos num só lugar.</p>'+
-          '</div>'+
-        '</aside>'+
+      '<div class="lg">'+painelLogin()+
         '<main class="lg-lado">'+
           '<form class="lg-form" id="login-form" novalidate>'+
             '<h1>Entre na sua conta</h1>'+
@@ -4018,7 +4201,7 @@
             (msgErro?'<div class="lg-erro" role="alert">'+esc(msgErro)+'</div>':'')+
             (loginGoogle?
               '<a class="lg-google" id="login-google" href="/api/google-inicio">'+
-                '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>'+
+                ICONE_GOOGLE+
                 'Continuar com o Google'+
               '</a>'+
               '<div class="lg-ou"><span>ou</span></div>'
@@ -4057,13 +4240,77 @@
     });
   }
 
+  function painelLogin(){
+    return         '<aside class="lg-painel">'+
+          '<div class="lg-marca">'+
+            '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#F26A1B"/><rect x="7" y="17" width="4.5" height="8" rx="1.6" fill="#fff" opacity=".55"/><rect x="13.75" y="13" width="4.5" height="12" rx="1.6" fill="#fff" opacity=".8"/><rect x="20.5" y="8" width="4.5" height="17" rx="1.6" fill="#fff"/></svg>'+
+            'Financeiro'+
+          '</div>'+
+          '<div class="lg-blocos" aria-hidden="true">'+blocosLogin()+'</div>'+
+          '<div class="lg-frase">'+
+            '<h2>Seu dinheiro,<br>mês a mês.</h2>'+
+            '<p>Contas fixas, cartões, faturamento, financiamentos e investimentos num só lugar.</p>'+
+          '</div>'+
+        '</aside>';
+  }
+
+  var ICONE_GOOGLE='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+
+  // Criar conta com convite: Google (se ligado) ou usuário e senha.
+  async function telaCadastro(msgErro){
+    if(conviteOk===null){
+      try{ var rc=await fetch('/api/cadastro?convite='+encodeURIComponent(conviteAtual)); var dc=await rc.json().catch(function(){return {};}); conviteOk=!!dc.ok; if(!rc.ok&&dc.error&&!msgErro) msgErro=dc.error; }
+      catch(e){ conviteOk=true; }
+    }
+    var antes={u:(document.getElementById('cad-usuario')||{}).value||''};
+    var h='<div class="lg">'+painelLogin()+'<main class="lg-lado"><form class="lg-form" id="cad-form" novalidate>';
+    if(!conviteOk){
+      h+='<h1>Convite indisponível</h1><p class="lg-sub">Esse link de convite já foi usado ou venceu. Peça um novo para quem te convidou.</p>'+
+         '<button type="button" class="lg-btn" id="cad-entrar">Já tenho conta: entrar</button></form></main></div>';
+    }else{
+      h+='<h1>Crie sua conta</h1>'+
+        '<p class="lg-sub">Você foi convidado para usar o Financeiro. O app começa vazio e o que você cadastrar fica só com você.</p>'+
+        (msgErro?'<div class="lg-erro" role="alert">'+esc(msgErro)+'</div>':'')+
+        (loginGoogle?'<a class="lg-google" id="cad-google" href="/api/google-inicio?lembrar=1&amp;convite='+encodeURIComponent(conviteAtual)+'">'+ICONE_GOOGLE+'Criar com o Google</a><div class="lg-ou"><span>ou</span></div>':'')+
+        '<div class="lg-campo"><label for="cad-usuario">Escolha um usuário</label><div class="lg-input"><input type="text" id="cad-usuario" placeholder="ex.: davi" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" maxlength="30"></div></div>'+
+        '<div class="lg-campo"><label for="cad-senha">Crie uma senha</label><div class="lg-input"><input type="password" id="cad-senha" placeholder="Pelo menos 8 caracteres" autocomplete="new-password"></div></div>'+
+        '<div class="lg-campo"><label for="cad-senha2">Repita a senha</label><div class="lg-input"><input type="password" id="cad-senha2" placeholder="A mesma senha" autocomplete="new-password"></div></div>'+
+        '<button type="submit" class="lg-btn" id="cad-btn">Criar conta</button>'+
+        '<button type="button" class="lg-link" id="cad-entrar">Já tenho conta: entrar</button>'+
+        '</form></main></div>';
+    }
+    document.getElementById('app').innerHTML=h;
+    document.getElementById('cad-entrar').addEventListener('click',function(){ conviteAtual=null; history.replaceState(null,'',location.pathname); telaLogin(); });
+    var form=document.getElementById('cad-form');
+    if(!conviteOk) return;
+    document.getElementById('cad-usuario').value=antes.u;
+    form.addEventListener('submit',async function(e){
+      e.preventDefault();
+      var usuario=document.getElementById('cad-usuario').value.trim().toLowerCase();
+      var senha=document.getElementById('cad-senha').value, senha2=document.getElementById('cad-senha2').value;
+      if(!usuario||!senha) return telaCadastro('Preencha usuário e senha.');
+      if(senha.length<8) return telaCadastro('A senha precisa ter pelo menos 8 caracteres.');
+      if(senha!==senha2) return telaCadastro('As duas senhas não são iguais.');
+      var btn=document.getElementById('cad-btn'); btn.disabled=true; btn.textContent='Criando…';
+      try{
+        var r=await fetch('/api/cadastro',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({convite:conviteAtual,usuario:usuario,senha:senha,lembrar:true})});
+        var d=await r.json().catch(function(){return {};});
+        if(!r.ok) return telaCadastro(d.error||'Não consegui criar a conta.');
+        history.replaceState(null,'',location.pathname); conviteAtual=null;
+        usuarioLogado=d.usuario; contaPrincipal=false;
+        iniciar(false).catch(erroBoot);
+      }catch(err){ telaCadastro('Não consegui falar com o servidor. Tente de novo.'); }
+    });
+  }
+
   // Mensagem de quem voltou do Google sem conseguir entrar (?login=...).
   function msgRetornoGoogle(){
     var m=/[?&]login=([a-z-]+)/.exec(location.search);
     if(!m) return '';
     history.replaceState(null,'',location.pathname);
     return ({
-      'google-negado':'Essa conta Google não tem acesso. Entre com uma conta liberada ou com usuário e senha.',
+      'google-negado':'Essa conta Google ainda não tem acesso. Para criar uma conta, peça um link de convite a quem usa o app.',
+      'convite-invalido':'Esse convite já foi usado ou venceu. Peça um novo link.',
       'google-cancelado':'O login com o Google foi cancelado.',
       'google-expirou':'O login com o Google demorou demais. Tente de novo.',
       'google-off':'O login com o Google ainda não está ligado.',
@@ -4081,7 +4328,7 @@
     try{
       var resp=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario:usuario,senha:senha,lembrar:lembrar})});
       var data=await resp.json().catch(function(){ return {}; });
-      if(resp.ok){ usuarioLogado=data.usuario||usuario; iniciar(false).catch(erroBoot); }
+      if(resp.ok){ usuarioLogado=data.usuario||usuario; contaPrincipal=data.principal!==false; iniciar(false).catch(erroBoot); }
       else{ telaLogin(data.error||'Usuário ou senha incorretos.'); }
     }catch(e){
       telaLogin('Não consegui falar com o servidor. Tente de novo.');
@@ -4107,7 +4354,12 @@
     try{
       var resp=await fetch('/api/session');
       var data=await resp.json().catch(function(){ return {}; });
-      if(resp.ok){ usuarioLogado=data.usuario||null; loginLivre=!!data.livre; await iniciar(false); }
+      if(resp.ok){
+        usuarioLogado=data.usuario||null; loginLivre=!!data.livre; contaPrincipal=data.principal!==false;
+        // já logado e abriu um link de convite: só limpa o endereço
+        if(conviteAtual){ conviteAtual=null; history.replaceState(null,'',location.pathname); }
+        await iniciar(false);
+      }
       else{ loginGoogle=!!data.google; telaLogin(msgRetornoGoogle()); }
     }catch(e){ erroBoot(e); }
   })().catch(erroBoot);

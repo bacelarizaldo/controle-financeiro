@@ -1,11 +1,15 @@
-const { autenticado, loginObrigatorio } = require('./_auth');
+const { sessao, loginObrigatorio } = require('./_auth');
 const { googleConfigurado } = require('./_google');
+const { CASA_PRINCIPAL } = require('./_contas');
 
+// principal: é a casa de vocês (dados atuais, IB Filmes etc.). Só quem está
+// nela pode gerar convites. Contas novas recebem principal=false e a tela
+// começa vazia para elas.
 module.exports = async function handler(req, res) {
-  let usuario = null;
-  try { usuario = autenticado(req); } catch (e) { usuario = null; }
-  if (!loginObrigatorio()) { res.status(200).json({ ok: true, usuario, livre: true }); return; }
-  if (usuario) res.status(200).json({ ok: true, usuario });
+  let s = null;
+  try { s = sessao(req); } catch (e) { s = null; }
+  if (!loginObrigatorio()) { res.status(200).json({ ok: true, usuario: s ? s.usuario : null, livre: true, principal: !s || s.casa === CASA_PRINCIPAL }); return; }
+  if (s) res.status(200).json({ ok: true, usuario: s.usuario, principal: s.casa === CASA_PRINCIPAL });
   // google: a tela de entrada só mostra o botão do Google quando ele está configurado
   else res.status(401).json({ ok: false, google: googleConfigurado() });
 };
