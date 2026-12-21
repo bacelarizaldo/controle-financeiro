@@ -1342,6 +1342,8 @@
   var KEY_CFG='fin:config';
   // false para contas criadas por convite (dados próprios, começam vazios)
   var contaPrincipal=true;
+  // true só para o login que convida e usa a leitura por IA (o do Izaldo)
+  var contaAdmin=false;
   var VERSAO=3;
   function keyMes(id){ return 'fin:mes:'+id; }
   // só "não existe" (404) vira null; qualquer outro erro (rede, 500, sessão) sobe,
@@ -2542,7 +2544,7 @@
     h+='</div>';
 
     // leitura por IA usa os créditos da conta principal: convidados não têm
-    if(contaPrincipal){
+    if(contaAdmin){
     h+='<section><div class="sec-head"><h2>Importar fatura</h2></div>';
     h+='<div class="import" id="painelImport">';
     h+='<p>Mande os prints da fatura e confira os gastos antes de lançar. Os prints não ficam salvos. Para lançar uma compra só, use o botão +.</p>';
@@ -2985,7 +2987,7 @@
       for(var n=2;n<=24;n++) h+='<option value="'+n+'">'+n+'x (o valor acima é de cada parcela)</option>';
       h+='</select></div>';
       h+='<button type="button" class="addbtn largo" data-act="salvar-gasto">Lançar gasto</button>';
-      if(cartoes.length&&contaPrincipal) h+='<button type="button" class="link-btn" data-act="ir-importar">Tem a fatura do cartão? Importe pelo print</button>';
+      if(cartoes.length&&contaAdmin) h+='<button type="button" class="link-btn" data-act="ir-importar">Tem a fatura do cartão? Importe pelo print</button>';
     }else if(novoTipo==='fixa'){
       h+='<div class="field"><label for="nf-nome">Conta</label><input id="nf-nome" placeholder="Ex.: Internet" data-foco></div>';
       h+='<div class="field"><label for="nf-val">Valor</label><input id="nf-val" class="w-val valor-grande" placeholder="R$ 0,00"></div>';
@@ -3197,7 +3199,7 @@
     h+='<div class="menu-secao"><div class="menu-secao-titulo">Ajustes</div>';
     h+='<button class="menu-item" data-act="gerenciar-cartoes">Seus cartões</button>';
     h+='<button class="menu-item" data-act="renomear-empresa">'+(cfg.semEmpresa?'Ligar aba de empresa / jobs':'Nome da aba '+esc(nomeEmpresaCurto()))+'</button>';
-    if(contaPrincipal&&!(window.__loginLivre&&window.__loginLivre())) h+='<button class="menu-item" data-act="convidar">Convidar alguém</button>';
+    if(contaAdmin&&!(window.__loginLivre&&window.__loginLivre())) h+='<button class="menu-item" data-act="convidar">Convidar alguém</button>';
     h+='</div>';
     h+='<div class="menu-secao"><div class="menu-secao-titulo">Dados e backup</div>';
     h+='<p class="menu-nota">Seus dados ficam no servidor e aparecem iguais em qualquer aparelho. Para ter uma cópia sua, baixe o backup de vez em quando.</p>';
@@ -4538,7 +4540,7 @@
     try{
       var resp=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario:usuario,senha:senha,lembrar:lembrar})});
       var data=await resp.json().catch(function(){ return {}; });
-      if(resp.ok){ usuarioLogado=data.usuario||usuario; contaPrincipal=data.principal!==false; iniciar(false).catch(erroBoot); }
+      if(resp.ok){ usuarioLogado=data.usuario||usuario; contaPrincipal=data.principal!==false; contaAdmin=!!data.admin; iniciar(false).catch(erroBoot); }
       else{ telaLogin(data.error||'Usuário ou senha incorretos.'); }
     }catch(e){
       telaLogin('Não consegui falar com o servidor. Tente de novo.');
@@ -4565,7 +4567,7 @@
       var resp=await fetch('/api/session');
       var data=await resp.json().catch(function(){ return {}; });
       if(resp.ok){
-        usuarioLogado=data.usuario||null; loginLivre=!!data.livre; contaPrincipal=data.principal!==false;
+        usuarioLogado=data.usuario||null; loginLivre=!!data.livre; contaPrincipal=data.principal!==false; contaAdmin=!!data.admin;
         // já logado e abriu um link de convite: só limpa o endereço
         if(conviteAtual){ conviteAtual=null; history.replaceState(null,'',location.pathname); }
         await iniciar(false);

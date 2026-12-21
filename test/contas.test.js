@@ -79,11 +79,12 @@ async function convite(cookie) {
   return r.corpo.codigo;
 }
 
-let helo, davi;
+let helo, davi, adm; // adm: login do Izaldo, o único que convida
 
 test('prepara o banco com os dados atuais da casa principal', { skip: pular }, async function () {
   await pool.query('DROP TABLE IF EXISTS kv, usuarios, convites, login_attempts');
   helo = await entrar('heloisa', 'senha-da-helo');
+  adm = await entrar('izaldo', 'senha-do-izaldo');
   assert.strictEqual((await kv.gravar(helo, 'fin:config', { dono: 'helo' })).statusCode, 200);
   assert.strictEqual((await kv.gravar(helo, 'fin:mes:2026-12', { dono: 'helo' })).statusCode, 200);
   // A chave da casa principal fica no banco exatamente como antes.
@@ -111,7 +112,7 @@ test('convite: só a casa principal gera; código errado não cria conta', { ski
 });
 
 test('Davi cria conta com convite e cai numa casa vazia', { skip: pular }, async function () {
-  const codigo = await convite(helo);
+  const codigo = await convite(adm);
   assert.strictEqual((await chamar('cadastro', { query: { convite: codigo } })).corpo.ok, true);
   // nome reservado da casa principal é recusado, e o convite continua livre
   const reservado = await chamar('cadastro', { method: 'POST', body: { convite: codigo, usuario: 'Heloisa', senha: 'qualquer-senha' } });
@@ -124,14 +125,14 @@ test('Davi cria conta com convite e cai numa casa vazia', { skip: pular }, async
   assert.strictEqual((await kv.ler(davi, 'fin:config')).statusCode, 404);
   assert.deepStrictEqual((await kv.listar(davi, 'fin:')).corpo.keys, []);
   const sessao = await chamar('session', { cookie: davi });
-  assert.deepStrictEqual(sessao.corpo, { ok: true, usuario: 'davi', principal: false });
+  assert.deepStrictEqual(sessao.corpo, { ok: true, usuario: 'davi', principal: false, admin: false });
   // convite usado não serve de novo
   const de2 = await chamar('cadastro', { method: 'POST', body: { convite: codigo, usuario: 'outro', senha: 'senha-do-outro' } });
   assert.strictEqual(de2.statusCode, 400);
 });
 
 test('usuário repetido não gasta o convite', { skip: pular }, async function () {
-  const codigo = await convite(helo);
+  const codigo = await convite(adm);
   const r = await chamar('cadastro', { method: 'POST', body: { convite: codigo, usuario: 'davi', senha: 'outra-senha-1' } });
   assert.strictEqual(r.statusCode, 409);
   assert.strictEqual((await chamar('cadastro', { query: { convite: codigo } })).corpo.ok, true);
@@ -179,7 +180,7 @@ test('Davi entra de novo com usuário e senha, mas não convida', { skip: pular 
 });
 
 test('Google: e-mail novo com convite cria conta; depois entra sem convite', { skip: pular }, async function () {
-  const codigo = await convite(helo);
+  const codigo = await convite(adm);
   const tokenDe = function (email) {
     const b = function (o) { return Buffer.from(JSON.stringify(o)).toString('base64url'); };
     return b({}) + '.' + b({ iss: 'https://accounts.google.com', aud: process.env.GOOGLE_CLIENT_ID, email, email_verified: true, exp: Math.floor(Date.now() / 1000) + 300 }) + '.x';
@@ -200,7 +201,7 @@ test('Google: e-mail novo com convite cria conta; depois entra sem convite', { s
   const novo = await viaGoogle('davi.produtora@gmail.com', codigo);
   assert.strictEqual(novo.headers.location, '/');
   const c1 = cookieDe(novo);
-  assert.deepStrictEqual((await chamar('session', { cookie: c1 })).corpo, { ok: true, usuario: 'davi.produtora', principal: false });
+  assert.deepStrictEqual((await chamar('session', { cookie: c1 })).corpo, { ok: true, usuario: 'davi.produtora', principal: false, admin: false });
   await kv.gravar(c1, 'fin:config', { dono: 'davi-google' });
   const deNovo = await viaGoogle('davi.produtora@gmail.com');
   const c2 = cookieDe(deNovo);
@@ -216,7 +217,7 @@ test('Google: e-mail novo com convite cria conta; depois entra sem convite', { s
 test.after(async function () { if (pool) await pool.end(); });
 
 test('link para várias pessoas aceita até o limite e lista quem entrou', { skip: pular }, async function () {
-  const r = await chamar('convites', { cookie: helo, method: 'POST', body: { vagas: 2 } });
+  const r = await chamar('convites', { cookie: adm, method: 'POST', body: { vagas: 2 } });
   assert.strictEqual(r.corpo.vagas, 2);
   const codigo = r.corpo.codigo;
   const criar = function (u) { return chamar('cadastro', { method: 'POST', body: { convite: codigo, usuario: u, senha: 'senha-' + u + '-123' } }); };
@@ -225,15 +226,19 @@ test('link para várias pessoas aceita até o limite e lista quem entrou', { ski
   // cada um numa casa diferente
   await kv.gravar(cookieDe(a), 'fin:config', { dono: 'ana' });
   assert.strictEqual((await kv.ler(cookieDe(b), 'fin:config')).statusCode, 404);
-  const lista = (await chamar('convites', { cookie: helo })).corpo.convites.filter(function (x) { return x.codigo === codigo; })[0];
+  const lista = (await chamar('convites', { cookie: adm })).corpo.convites.filter(function (x) { return x.codigo === codigo; })[0];
   assert.deepStrictEqual([lista.usos, lista.vagas, lista.pessoas], [2, 2, ['ana', 'bia']]);
 });
 
-test('convidado não usa a leitura de fatura por IA', { skip: pular }, async function () {
+test('só o login do Izaldo convida e usa a leitura por IA', { skip: pular }, async function () {
   process.env.ANTHROPIC_API_KEY = '';
-  const r = await chamar('read-receipt', { cookie: davi, method: 'POST', body: {} });
-  assert.strictEqual(r.statusCode, 403);
-  // a conta principal passa dessa barreira (aqui para na falta de chave)
-  const h = await chamar('read-receipt', { cookie: helo, method: 'POST', body: {} });
-  assert.notStrictEqual(h.statusCode, 403);
+  const iza = await entrar('izaldo', 'senha-do-izaldo');
+  assert.strictEqual((await chamar('read-receipt', { cookie: davi, method: 'POST', body: {} })).statusCode, 403);
+  assert.strictEqual((await chamar('read-receipt', { cookie: helo, method: 'POST', body: {} })).statusCode, 403);
+  // o do Izaldo passa dessa barreira (aqui para na falta de chave)
+  assert.notStrictEqual((await chamar('read-receipt', { cookie: iza, method: 'POST', body: {} })).statusCode, 403);
+  assert.strictEqual((await chamar('convites', { cookie: helo, method: 'POST' })).statusCode, 403);
+  assert.strictEqual((await chamar('convites', { cookie: iza, method: 'POST' })).statusCode, 200);
+  assert.strictEqual((await chamar('session', { cookie: helo })).corpo.admin, false);
+  assert.strictEqual((await chamar('session', { cookie: iza })).corpo.admin, true);
 });

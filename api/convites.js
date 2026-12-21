@@ -1,5 +1,5 @@
-// Convites para criar conta. Só quem está na casa principal (você e o
-// Izaldo) pode gerar, ver e cancelar convites.
+// Convites para criar conta. Só o login admin (o do Izaldo, ver
+// api/_contas.js) pode gerar, ver e cancelar convites.
 // GET    /api/convites            → { convites: [...] }
 // POST   /api/convites {vagas}    → { codigo, expiraEm, vagas, link }
 //        vagas 1 (padrão) = link para uma pessoa, 7 dias;
@@ -21,8 +21,8 @@ module.exports = async function handler(req, res) {
   }
   const s = exigirSessao(req, res);
   if (!s) return;
-  if (!contas.ehPrincipal(s)) {
-    res.status(403).json({ error: 'Só a conta principal pode convidar.' });
+  if (!contas.ehAdmin(s)) {
+    res.status(403).json({ error: 'Esta conta não pode convidar pessoas.' });
     return;
   }
   try {

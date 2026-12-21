@@ -177,15 +177,24 @@ async function criarContaComConvite(codigo, dados) {
   return { usuario: rows[0].usuario, casa: rows[0].casa };
 }
 
-// Quem pode usar as funções que gastam os créditos da casa principal
-// (leitura de fatura por IA) ou abrem portas (convidar): só quem está na
-// casa principal. Convidados nunca.
-function ehPrincipal(sessao) {
-  return !!sessao && sessao.casa === CASA_PRINCIPAL;
+// Quem pode usar as funções que gastam os créditos da conta (leitura de
+// fatura por IA) ou abrem portas (convidar pessoas): só o login do Izaldo,
+// na casa principal. O login "heloisa" vê os mesmos dados, mas não tem
+// essas duas funções; convidados nunca têm.
+// Para mudar a lista sem mexer no código, crie na Vercel a variável
+// USUARIOS_ADMIN com os usuários separados por vírgula (ex.: "izaldo,heloisa").
+function usuariosAdmin() {
+  const raw = process.env.USUARIOS_ADMIN;
+  return String(raw == null || raw === '' ? 'izaldo' : raw)
+    .split(',').map(function (u) { return u.trim().toLowerCase(); }).filter(Boolean);
+}
+function ehAdmin(sessao) {
+  return !!sessao && sessao.casa === CASA_PRINCIPAL && !!sessao.usuario &&
+    usuariosAdmin().indexOf(String(sessao.usuario).toLowerCase()) > -1;
 }
 
 module.exports = {
-  ehPrincipal,
+  ehAdmin,
   CASA_PRINCIPAL, PREFIXO_CASAS, garantirTabelas, chaveReal, chaveDaTela, chaveValida,
   normalizarCodigo, normalizarUsuario, usuarioAceito, contaPorUsuario, contaPorGoogle,
   criarConvite, listarConvites, cancelarConvite, conviteDisponivel, criarContaComConvite
