@@ -105,6 +105,24 @@ migrando os dados antigos do navegador automaticamente, se houver (veja
 a seção acima). Salve o link nos favoritos ou na tela inicial do
 celular.
 
+## Usar como app no iPhone
+O site já funciona como app: abre em tela cheia, com ícone próprio e
+sem a barra do Safari.
+
+1. Abra o endereço do app no **Safari** do iPhone.
+2. Toque em **Compartilhar** (o quadrado com a seta; nas versões mais
+   novas do iOS ele fica dentro do botão **···**).
+3. Escolha **Adicionar à Tela de Início** e deixe **Abrir como App da
+   Web** ligado.
+4. Abra pelo ícone **Finanças** e entre com seu usuário. O app instalado
+   guarda o login separado do Safari, então é preciso entrar uma vez
+   nele.
+
+O `sw.js` guarda só a tela do app no aparelho, para ele abrir mesmo sem
+internet (mostrando o aviso de que precisa de conexão). Os dados nunca
+entram nesse cache: tudo em `/api/` vai direto para o servidor. Quando
+o site é atualizado, o app pega a versão nova na próxima vez que abrir.
+
 ## Sobre os logins
 Todo mundo cadastrado em `APP_USERS` vê e edita os mesmos dados — não
 são contas separadas com informações diferentes, é a mesma planilha

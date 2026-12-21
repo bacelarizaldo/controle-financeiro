@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Controle financeiro 2026</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -11,8 +12,9 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Finanças">
+<meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#F3F4F6">
-<style>html,body{margin:0;padding:0;background:#F3F4F6;padding-top:env(safe-area-inset-top,0px)}html.escuro,html.escuro body{background:#0C0D0F}</style>
+<style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html,body{margin:0;padding:0;background:#F3F4F6;padding-top:env(safe-area-inset-top,0px)}html.escuro,html.escuro body{background:#0C0D0F}</style>
 <script>
 // tema: 'auto' segue o celular/computador; 'claro' ou 'escuro' fixam
 (function(){
@@ -27,6 +29,16 @@
   window.__definirTema=function(p){ try{ localStorage.setItem('tema',p); }catch(e){} aplicar(); };
   if(mq&&mq.addEventListener) mq.addEventListener('change',aplicar);
   aplicar();
+})();
+// iPhone/iPad: detecta o aparelho e se o app foi aberto pela Tela de Início
+(function(){
+  var ua=navigator.userAgent||'';
+  var ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var app=window.navigator.standalone===true||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
+  window.__ios=ios; window.__comoApp=!!app;
+  if(app) document.documentElement.classList.add('como-app');
+  // sem isto o iPhone dá zoom sozinho ao tocar num campo pequeno; o zoom com dois dedos continua funcionando
+  if(ios){ var v=document.querySelector('meta[name="viewport"]'); if(v) v.setAttribute('content','width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover'); }
 })();
 </script>
 </head>
@@ -793,6 +805,25 @@
 
 
   @media(max-width:620px){.hero{border-radius:18px}section{border-radius:18px}}
+  /* dica para instalar na Tela de Início do iPhone */
+  .dica-instalar{display:flex;align-items:flex-start;gap:14px;background:var(--card);border:1px solid var(--laranja-borda);border-radius:var(--radius-lg);padding:16px 16px 14px;margin:4px 0 16px;box-shadow:var(--shadow-sm)}
+  .dica-instalar img{flex:none;border-radius:11px}
+  .dica-texto{flex:1;min-width:0;font-size:13.5px;line-height:1.45;color:var(--ink)}
+  .dica-texto>b{font-size:15px;letter-spacing:-.02em}
+  .dica-texto ol{margin:6px 0 0;padding-left:18px;color:var(--muted)}
+  .dica-texto li{margin:3px 0}
+  .dica-texto li b{color:var(--ink);font-weight:650}
+  .ico-share{width:16px;height:16px;vertical-align:-3px;fill:none;stroke:var(--azul);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .dica-fechar{flex:none;border:0;background:var(--laranja-suave);color:var(--laranja-esc);font:inherit;font-weight:650;font-size:13px;padding:8px 13px;border-radius:999px;cursor:pointer}
+  @media (max-width:520px){
+    .dica-instalar{flex-wrap:wrap}
+    .dica-texto{flex-basis:calc(100% - 58px)}
+    .dica-fechar{margin-left:58px}
+  }
+  .boot-erro p{max-width:340px;text-align:center;line-height:1.5;margin:0}
+  /* aberto pela Tela de Início: sem destaque cinza ao tocar e sem selecionar texto de botão sem querer */
+  html.como-app{-webkit-tap-highlight-color:transparent}
+  html.como-app button,html.como-app .nb-item{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 <style id="tema-cofre-escuro">
   /* ===== Mesmo layout no modo escuro (html.escuro) ===== */
@@ -2607,12 +2638,35 @@
     h+='<div class="menu-secao"><div class="menu-secao-titulo">Aparência</div><div class="tema-opcoes" role="group" aria-label="Tema">';
     [['auto','Automático'],['claro','Claro'],['escuro','Escuro']].forEach(function(o){ h+='<button type="button" class="tema-btn" data-tema="'+o[0]+'" aria-pressed="'+(temaAtual===o[0])+'">'+o[1]+'</button>'; });
     h+='</div></div>';
+    if(window.__ios&&!window.__comoApp){
+      h+='<div class="menu-secao"><div class="menu-secao-titulo">App</div>';
+      h+='<button class="menu-item" data-act="mostrar-dica-instalar">Instalar no iPhone</button></div>';
+    }
     h+='<div class="menu-secao"><div class="menu-secao-titulo">Dados</div>';
     h+='<button class="menu-item" data-act="export">Baixar em CSV</button>';
     h+='<button class="menu-item" data-act="export-backup">Baixar backup completo</button>';
     h+='<button class="menu-item" data-act="import-backup">Importar backup</button>';
     h+='<button class="menu-item perigo" data-act="reset">Recomeçar do zero</button>';
     h+='</div></aside>';
+    return h;
+  }
+
+  // dica para instalar na Tela de Início do iPhone (só aparece no Safari, fora do app)
+  var dicaInstalarAberta=(function(){
+    if(!window.__ios||window.__comoApp) return false;
+    try{ return localStorage.getItem('dica-instalar')!=='fechada'; }catch(e){ return true; }
+  })();
+  var ICONE_COMPARTILHAR='<svg class="ico-share" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5H16"/></svg>';
+  function dicaInstalarHTML(){
+    if(!dicaInstalarAberta||window.__comoApp) return '';
+    var h='<div class="dica-instalar" role="note">';
+    h+='<img src="/apple-touch-icon.png" alt="" width="44" height="44">';
+    h+='<div class="dica-texto"><b>Use como app no iPhone</b>';
+    h+='<ol><li>No Safari, toque em '+ICONE_COMPARTILHAR+' <b>Compartilhar</b> (se não aparecer, ele fica dentro do botão <b>···</b>).</li>';
+    h+='<li>Escolha <b>Adicionar à Tela de Início</b> e deixe <b>Abrir como App da Web</b> ligado.</li>';
+    h+='<li>Abra pelo ícone <b>Finanças</b> e entre com seu usuário uma vez.</li></ol></div>';
+    h+='<button type="button" class="dica-fechar" data-act="fechar-dica-instalar" aria-label="Fechar dica">Entendi</button>';
+    h+='</div>';
     return h;
   }
 
@@ -2645,6 +2699,7 @@
     h+='<button class="nb-item" data-act="toggle-menu" aria-pressed="'+(emMais||menuAberto)+'">'+iconeNav('mais')+'<span>'+(vista==='financ'?'Financ.':(vista==='invest'?'Invest.':'Mais'))+'</span></button>';
     h+='</nav>';
     h+='<div class="wrap">';
+    h+=dicaInstalarHTML();
     h+= vista==='jobs' ? viewJobs() : (vista==='cartoes' ? viewCartoes() : (vista==='financ' ? viewFinanc() : (vista==='invest' ? viewInvest() : (vista==='resumo' ? viewResumo() : viewMes()))));
     h+='<div class="rodape">Seus dados ficam guardados no servidor e aparecem igual em qualquer aparelho em que vocês entrarem. Para ter uma cópia sua, baixe de vez em quando o backup completo no menu.</div></div>';
     h+=menuLateralHTML();
@@ -2818,6 +2873,8 @@
     }
     if(t.dataset.act==='resumo-cat'){ var cr=t.dataset.cat; catResumoAberta=(catResumoAberta===cr)?null:cr; render(); return; }
     if(t.dataset.act==='fechar-menu'){ menuAberto=false; render(); return; }
+    if(t.dataset.act==='fechar-dica-instalar'){ dicaInstalarAberta=false; try{ localStorage.setItem('dica-instalar','fechada'); }catch(e){} render(); return; }
+    if(t.dataset.act==='mostrar-dica-instalar'){ dicaInstalarAberta=true; menuAberto=false; render(); window.scrollTo(0,0); return; }
     if(t.dataset.vista){ vista=t.dataset.vista; menuAberto=false; render(); window.scrollTo({top:0}); return; }
     if(t.dataset.ftipo){ filtroTipo=t.dataset.ftipo; render(); return; }
     if(t.dataset.nav==='ant'){ var i=meses.indexOf(mesId); if(i>0) await irPara(meses[i-1]); return; }
@@ -3332,7 +3389,11 @@
 
   function erroBoot(e){
     if(e&&e.unauthorized) return;
-    document.getElementById('app').innerHTML='<div class="wrap"><p class="boot">Não consegui abrir o armazenamento. Recarregue a página para tentar de novo.</p></div>';
+    var semNet=navigator.onLine===false||!!(e&&/fetch|network|load failed/i.test(String(e.message||'')));
+    var msg=semNet?'Sem internet agora. Seus dados ficam no servidor, então o app precisa de conexão para abrir. Assim que conectar, ele tenta sozinho.':'Não consegui abrir o armazenamento.';
+    document.getElementById('app').innerHTML='<div class="wrap"><div class="boot boot-erro"><p>'+msg+'</p><button type="button" class="addbtn" id="bootDeNovo">Tentar de novo</button></div></div>';
+    var b=document.getElementById('bootDeNovo'); if(b) b.addEventListener('click',function(){ location.reload(); });
+    if(semNet) window.addEventListener('online',function(){ location.reload(); },{once:true});
   }
 
   var usuarioLogado=null, loginLivre=false, loginGoogle=false;
@@ -3467,6 +3528,12 @@
     }catch(e){ erroBoot(e); }
   })().catch(erroBoot);
 })();
+</script>
+<script>
+// guarda a tela do app no aparelho (abre mesmo sem internet); os dados não entram nesse cache
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  window.addEventListener('load',function(){ navigator.serviceWorker.register('/sw.js').catch(function(){}); });
+}
 </script>
 
 </body>
