@@ -26,6 +26,25 @@ module.exports = async function handler(req, res) {
     await garantirTabela();
 
     if (req.method === 'GET') {
+      // Leitura em lote, usada na abertura do app: várias chaves (e,
+      // opcionalmente, a lista de um prefixo) numa só ida ao servidor, em
+      // vez de uma chamada por chave uma depois da outra.
+      if (typeof req.query.keys === 'string') {
+        const chaves = req.query.keys.split(',').filter(Boolean).slice(0, 50);
+        const { rows } = chaves.length
+          ? await sql`SELECT key, value, version FROM kv WHERE key = ANY(${chaves}::text[])`
+          : { rows: [] };
+        const itens = {};
+        rows.forEach((r) => { itens[r.key] = { value: r.value, version: Number(r.version) }; });
+        const resposta = { items: itens };
+        if (typeof req.query.prefix === 'string') {
+          const prefixo = req.query.prefix.replace(/[\\%_]/g, '\\$&') + '%';
+          const { rows: lista } = await sql`SELECT key FROM kv WHERE key LIKE ${prefixo} ORDER BY key`;
+          resposta.keys = lista.map((r) => r.key);
+        }
+        res.status(200).json(resposta);
+        return;
+      }
       if (typeof req.query.prefix === 'string') {
         const prefixo = req.query.prefix.replace(/[\\%_]/g, '\\$&') + '%';
         const { rows } = await sql`SELECT key FROM kv WHERE key LIKE ${prefixo} ORDER BY key`;

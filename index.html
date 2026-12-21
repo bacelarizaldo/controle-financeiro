@@ -121,94 +121,6 @@
   .cartao-box.c-azul{background:linear-gradient(155deg,var(--azul-esc),var(--azul))}
   .cartao-box.c-ultravioleta{background:linear-gradient(155deg,var(--violeta-esc),var(--violeta))}
 
-  .login-screen{
-    min-height:100vh;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    padding:32px 20px;
-    background:#0A0A0A;
-    color:#F5F5F5;
-  }
-  .login-card{
-    width:min(100%,466px);
-    background:#181818;
-    border:1px solid #303030;
-    border-radius:18px;
-    padding:28px 30px 30px;
-    box-shadow:0 20px 50px rgba(0,0,0,.28);
-  }
-  .login-card h1{
-    margin:0 0 5px;
-    font-family:var(--sans);
-    font-size:20px;
-    line-height:1.3;
-    font-weight:650;
-    letter-spacing:-.02em;
-    color:#F4F4F4;
-  }
-  .login-subtitle{
-    margin:0 0 30px;
-    color:#999;
-    font-size:15px;
-    line-height:1.5;
-  }
-  .login-field{
-    display:flex;
-    flex-direction:column;
-    gap:9px;
-    margin-bottom:24px;
-  }
-  .login-field label{
-    font-size:14px;
-    font-weight:600;
-    color:#E8E8E8;
-  }
-  .login-field input{
-    width:100%;
-    height:44px;
-    padding:0 14px;
-    border:1px solid #414141;
-    border-radius:9px;
-    background:#222;
-    color:#F2F2F2 !important;
-    font-family:var(--sans);
-    font-size:15px;
-    outline:none;
-   transition:border-color .15s,box-shadow .15s,background .15s;
-  }
-  .login-field input::placeholder{color:#888}
-  .login-field input:focus{
-    border-color:#666;
-    background:#242424;
-    box-shadow:0 0 0 3px rgba(255,255,255,.07);
-  }
-  .login-password{margin-bottom:28px}
-  .login-lembrar{display:flex;align-items:center;gap:9px;font-size:13.5px;color:#C7C7C7;margin-bottom:22px;cursor:pointer;user-select:none}
-  .login-lembrar input{width:16px;height:16px;accent-color:#E8E8E8;cursor:pointer}
-  .login-btn{
-    width:100%;
-    height:44px;
-    border:1px solid #3D3D3D;
-    border-radius:9px;
-    background:#242424;
-    color:#F3F3F3;
-    font-family:var(--sans);
-    font-size:15px;
-    font-weight:600;
-    cursor:pointer;
-    transition:background .15s,border-color .15s,transform .05s;
-  }
-  .login-btn:hover{background:#2C2C2C;border-color:#505050}
-  .login-btn:active{transform:scale(.995)}
-  .login-btn:disabled{opacity:.55;cursor:default;transform:none}
-  .login-error{margin-bottom:20px;background:#3A1E1A;color:#F0B7AD;border:1px solid #5A2B24}
-  @media(max-width:520px){
-    .login-screen{padding:20px 16px}
-    .login-card{padding:24px 20px 22px;border-radius:14px}
-    .login-subtitle{font-size:14px;margin-bottom:26px}
-  }
-
   .field{display:flex;flex-direction:column;gap:4px}
   .field-row{display:flex;gap:12px}
   .field label{font-size:12px;color:var(--muted)}
@@ -497,7 +409,6 @@
   .hamburger{top:calc(env(safe-area-inset-top,0px) + 18px);left:24px;width:39px;height:39px;border:0;border-radius:50%;background:#15191A;color:white;box-shadow:none}.hamburger.olho{left:auto;right:24px;background:#fff;color:#15191A;border:1px solid var(--rule)}
   .menu-lateral{background:#15191A;color:white;width:300px;padding-left:22px;padding-right:22px}.menu-conta{border-color:rgba(255,255,255,.14)}.menu-avatar{background:#9EC23B;color:#152000}.menu-conta-nome,.menu-item{color:white}.menu-item:hover{background:rgba(255,255,255,.09)}.menu-secao-titulo{color:rgba(255,255,255,.55)}.menu-item.perigo{border-color:rgba(255,255,255,.14);color:#FFB7AC}
   .barras{height:175px}.barra-trilho{background:#EFF0EC}.barra-fill.alto{background:#15191A}.tipos{gap:12px}.tipo-bloco{background:#F7F7F5;border-radius:16px;padding:14px}.tipo-val{font-family:var(--sans);font-size:19px;font-weight:720}.progresso{background:#E5E8DF}.rodape{padding:8px 5px;color:#868987}
-  .login-screen{background:#111516}.login-card{background:#1A1F20;border:1px solid #303738;border-radius:26px;padding:31px}.login-card h1{font-size:24px}.login-btn{border:0;border-radius:999px;background:#A9CE46;color:#142000}.login-btn:hover{background:#BCD95F}
   @media (max-width:620px){
     .wrap{padding:0 16px}.topbar{padding:29px 0 17px}.mesnav h1{font-size:24px;min-width:170px}.hero{padding:23px 20px 20px;border-radius:23px}.hero-num{font-size:36px}section{border-radius:22px;padding:19px 16px 17px}.sec-head h2{font-size:18px}.abas{width:calc(100% + 4px);margin-left:-2px}.hamburger{left:16px}.hamburger.olho{right:16px}.cartao-box{border-radius:18px}
   }
@@ -892,20 +803,6 @@
   .escopo-ov{background:rgba(17,18,20,.35)}
   .escopo-card{background:#fff;border:1px solid var(--rule-soft)}
 
-  /* login */
-  .login-screen{background:var(--paper);color:var(--ink)}
-  .login-card{background:#fff;border:1px solid var(--rule-soft);box-shadow:var(--shadow-md);border-radius:var(--radius-lg)}
-  .login-card h1{color:var(--ink)}
-  .login-subtitle{color:var(--muted)}
-  .login-field label{color:var(--ink)}
-  .login-btn{background:var(--ink);color:#fff}
-  .login-btn:hover{background:#2A2C31}
-  .login-field input{background:#fff;border-color:var(--campo-borda);color:var(--ink)!important}
-  .login-field input::placeholder{color:#9AA0A8}
-  .login-field input:focus{background:#fff;border-color:var(--laranja);box-shadow:var(--ring)}
-  .login-lembrar{color:var(--muted)}
-  .login-lembrar input{accent-color:var(--laranja)}
-  .login-error{background:#FFF1F2;color:#BE123C;border-color:#FECDD3}
 
   @media(max-width:620px){.hero{border-radius:18px}section{border-radius:18px}}
   /* dica para instalar na Tela de Início do iPhone */
@@ -958,8 +855,8 @@
   html.escuro .sec-toggle{background:var(--card)}
   html.escuro .sec-toggle:hover{background:#1A1D21}
   /* botões: no escuro a ação principal fica branca */
-  html.escuro .addbtn,html.escuro .escopo-btn,html.escuro .login-btn{background:#F2F3F5;color:#0C0D0F}
-  html.escuro .addbtn:hover,html.escuro .login-btn:hover{background:#FFFFFF}
+  html.escuro .addbtn,html.escuro .escopo-btn{background:#F2F3F5;color:#0C0D0F}
+  html.escuro .addbtn:hover{background:#FFFFFF}
   html.escuro .escopo-btn.sec{background:#23262B;color:var(--ink)}
   html.escuro .ghost:hover{background:#23262B}
   html.escuro .fchip{background:var(--card);border-color:var(--rule);color:var(--muted)}
@@ -1030,13 +927,68 @@
   html.escuro .rev-neg,html.escuro .rev-neg .inline-val,html.escuro .rev-sinal{color:#86EFAC!important}
   html.escuro .rev-pag .inline-val{color:#93C5FD!important}
   html.escuro .escopo-card{background:#16181C;border-color:var(--rule)}
-  html.escuro .login-card{background:var(--card);border-color:var(--rule)}
-  html.escuro .login-field input{background:var(--campo);border-color:var(--campo-borda)}
-  html.escuro .login-error{background:rgba(251,113,133,.10);color:#FDA4AF;border-color:rgba(251,113,133,.3)}
   /* escolha de tema no menu */
   .tema-opcoes{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--paper);border:1px solid var(--rule-soft);margin-bottom:6px}
   .tema-btn{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;padding:7px 6px;border-radius:999px;cursor:pointer}
   .tema-btn[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+</style>
+<style id="login-novo">
+  /* ===== Tela de entrada em duas colunas =====
+     Painel escuro à esquerda (marca, gráfico de blocos e frase) e o
+     formulário à direita. No celular o painel vira uma faixa no topo. */
+  .lg{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);background:var(--paper);color:var(--ink);font-family:var(--sans);letter-spacing:-.011em}
+  .lg-painel{background:#17181B;color:#F4F1EC;display:flex;flex-direction:column;justify-content:space-between;gap:40px;padding:44px 48px 52px;position:relative;overflow:hidden}
+  .lg-marca{display:flex;align-items:center;gap:11px;font-weight:750;font-size:19px;letter-spacing:-.03em;color:#fff}
+  .lg-marca svg{width:30px;height:30px;flex:none}
+  .lg-blocos{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;max-width:440px;width:100%}
+  .lg-blocos i{aspect-ratio:1;border-radius:9px;background:#26282C}
+  .lg-blocos i.b{background:#5A2A12}
+  .lg-blocos i.t{background:var(--laranja)}
+  .lg-frase h2{margin:0 0 14px;font-size:clamp(30px,3.4vw,44px);line-height:1.04;font-weight:800;letter-spacing:-.045em;color:#FBF8F3}
+  .lg-frase p{margin:0;max-width:430px;font-size:16px;line-height:1.5;color:#B9B4AC}
+  .lg-lado{display:flex;align-items:center;justify-content:center;padding:48px 32px}
+  .lg-form{width:min(100%,420px)}
+  .lg-form h1{margin:0 0 10px;font-size:34px;line-height:1.08;font-weight:800;letter-spacing:-.045em;color:var(--ink)}
+  .lg-sub{margin:0 0 30px;font-size:16px;line-height:1.5;color:var(--muted)}
+  .lg-campo{margin-bottom:18px}
+  .lg-campo label{display:block;margin-bottom:8px;font-size:14.5px;font-weight:650;color:var(--ink)}
+  .lg-input{position:relative}
+  #app .lg-input input{width:100%;height:52px;box-sizing:border-box;padding:0 20px;border:1.5px solid #CFD2D8;border-radius:999px;background:var(--campo);color:var(--ink);font-family:var(--sans);font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
+  #app .lg-input input::placeholder{color:#9AA0A8}
+  #app .lg-input input:focus{border-color:var(--laranja);box-shadow:var(--ring)}
+  #app .lg-input.com-olho input{padding-right:92px}
+  #app .lg-olho{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:38px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:13.5px;font-weight:600}
+  #app .lg-olho:hover{background:var(--elevado);color:var(--ink)}
+  .lg-lembrar{display:flex;align-items:center;gap:10px;margin:4px 0 24px;font-size:14px;color:var(--muted);cursor:pointer;user-select:none}
+  .lg-lembrar input{width:18px;height:18px;margin:0;accent-color:var(--laranja);cursor:pointer}
+  #app .lg-btn{width:100%;height:54px;border:0;border-radius:999px;background:var(--laranja);color:#fff;font-size:16.5px;font-weight:700;letter-spacing:-.01em;transition:background .15s,transform .05s}
+  #app .lg-btn:hover{background:#E05A0F}
+  #app .lg-btn:active{transform:scale(.995)}
+  #app .lg-btn:disabled{opacity:.6;cursor:default;transform:none}
+  #app .lg-google{display:flex;align-items:center;justify-content:center;gap:12px;height:54px;border:1.5px solid var(--ink);border-radius:999px;background:var(--campo);color:var(--ink);font-size:16.5px;font-weight:650;text-decoration:none;transition:background .15s}
+  #app .lg-google:hover{background:var(--elevado)}
+  .lg-google svg{width:20px;height:20px;flex:none}
+  .lg-ou{display:flex;align-items:center;gap:14px;margin:22px 0;color:var(--muted);font-size:14px}
+  .lg-ou::before,.lg-ou::after{content:"";flex:1;height:1px;background:var(--rule)}
+  .lg-erro{margin:0 0 20px;padding:12px 16px;border-radius:14px;background:#FFF1F2;color:#BE123C;border:1px solid #FECDD3;font-size:14px;line-height:1.4}
+  html:has(.lg),html:has(.lg) body{background:#17181B}
+  html.escuro .lg-painel{background:#141518;border-right:1px solid #24262B}
+  html.escuro #app .lg-input input{border-color:#3A3D44}
+  html.escuro #app .lg-google{border-color:#5A5E66}
+  html.escuro .lg-erro{background:rgba(251,113,133,.10);color:#FDA4AF;border-color:rgba(251,113,133,.3)}
+  @media(max-width:860px){
+    .lg{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+    .lg-painel{padding:20px 22px 22px;gap:14px}
+    .lg-marca{font-size:17px}
+    .lg-marca svg{width:26px;height:26px}
+    .lg-blocos,.lg-frase p{display:none}
+    .lg-frase h2{font-size:24px;margin:0}
+    .lg-lado{align-items:flex-start;padding:26px 22px 36px}
+    .lg-form h1{font-size:26px;margin-bottom:6px}
+    .lg-sub{font-size:15px;margin-bottom:22px}
+    .lg-campo{margin-bottom:14px}
+    .lg-lembrar{margin-bottom:20px}
+  }
 </style>
 
 
@@ -1078,6 +1030,17 @@
       var ok={};
       try{ ok=await resp.json(); }catch(e){}
       return {key:k, value:v, version:ok.version||0};
+    },
+    // várias chaves numa só chamada (abertura do app); chave que não existe
+    // simplesmente não vem em items. prefix (opcional) traz também a lista.
+    getMany: async function(keys,prefix){
+      var url='/api/kv?keys='+encodeURIComponent(keys.join(','));
+      if(prefix!=null) url+='&prefix='+encodeURIComponent(prefix);
+      var resp=await fetch(url);
+      if(resp.status===401) semAuth();
+      if(!resp.ok) throw new Error('Erro '+resp.status+' ao ler o servidor.');
+      var data=await resp.json();
+      return {items:data.items||{}, keys:data.keys||null};
     },
     list: async function(prefix){
       var resp=await fetch('/api/kv?prefix='+encodeURIComponent(prefix||''));
@@ -1166,7 +1129,19 @@
   function keyMes(id){ return 'fin:mes:'+id; }
   // só "não existe" (404) vira null; qualquer outro erro (rede, 500, sessão) sobe,
   // pra nunca confundir falha temporária com "sem dados" e sobrescrever o que já existe
+  // Na abertura, as chaves são lidas de uma vez (preCarregar) e ficam aqui;
+  // cada sget/slist usa o que já veio em vez de ir ao servidor de novo.
+  var pre=null;
+  async function preCarregar(keys,prefix){
+    var r=await window.storage.getMany(keys,prefix);
+    pre={itens:r.items,pedidas:keys,prefixo:prefix,lista:r.keys};
+  }
   async function sget(k){
+    if(pre&&pre.pedidas.indexOf(k)>-1){
+      var p=pre.itens[k]; delete pre.itens[k]; pre.pedidas=pre.pedidas.filter(function(x){return x!==k;});
+      if(!p) return null;
+      var o=JSON.parse(p.value); lembrarBase(k,o,p.version,p.value); return o;
+    }
     try{ var r=await window.storage.get(k); }catch(e){ if(e&&e.notFound) return null; throw e; }
     if(!r) return null;
     var obj=JSON.parse(r.value);
@@ -1302,7 +1277,7 @@
       try{ render(); }catch(e){}
     },50);
   }
-  async function slist(p){ var r=await window.storage.list(p); return (r&&r.keys)?r.keys:[]; }
+  async function slist(p){ if(pre&&pre.lista&&pre.prefixo===p){ var l=pre.lista; pre.lista=null; return l; } var r=await window.storage.list(p); return (r&&r.keys)?r.keys:[]; }
 
   var cfg=null,mes=null,mesId=null,meses=[];
   var vista='mes', jobs=[], financ=[], filtroTipo='todos';
@@ -3377,8 +3352,14 @@
   window.addEventListener('pageshow',function(e){ if(e.persisted) sincronizarDoServidor(); });
 
   async function iniciar(forcar){
+    try{ return await iniciarComPre(forcar); } finally{ pre=null; }
+  }
+  async function iniciarComPre(forcar){
+    // uma só ida ao servidor traz tudo o que a abertura precisa
+    if(!forcar) await preCarregar([KEY_CFG,KEY_JOBS,'fin:jobs_seed_v2','fin:jobs_fix_mar',KEY_FIN,KEY_INVEST,KEY_MERCADO,keyMes(hojeId())],'fin:mes:');
     cfg=forcar?null:await sget(KEY_CFG);
     if(cfg&&cfg.versao!==VERSAO) cfg=null;
+    if(!cfg) pre=null; // caminho raro (primeira vez/migração): lê tudo ao vivo
     if(!cfg&&!forcar){
       var migrou=await migrarLocalParaServidor();
       if(migrou){ cfg=await sget(KEY_CFG); if(cfg&&cfg.versao!==VERSAO) cfg=null; }
@@ -3415,33 +3396,95 @@
     if(semNet) window.addEventListener('online',function(){ location.reload(); },{once:true});
   }
 
-  var usuarioLogado=null, loginLivre=false;
+  var usuarioLogado=null, loginLivre=false, loginGoogle=false;
+
+  // Blocos do painel da entrada: 8 colunas x 5 linhas desenhando barras
+  // que sobem; o topo de cada barra fica em laranja.
+  function blocosLogin(){
+    var alturas=[1,2,2,3,2,4,4,5], h='';
+    for(var lin=5;lin>=1;lin--){
+      for(var col=0;col<8;col++){
+        var a=alturas[col];
+        h+='<i'+(lin===a?' class="t"':(lin<a?' class="b"':''))+'></i>';
+      }
+    }
+    return h;
+  }
 
   function telaLogin(msgErro){
+    var usuarioAntes=(document.getElementById('login-usuario')||{}).value||'';
+    var lembrarAntes=!!(document.getElementById('login-lembrar')||{}).checked;
     document.getElementById('app').innerHTML=
-      '<div class="login-screen">'+
-        '<div class="login-card">'+
-          '<h1>Financeiro 2026</h1>'+
-          '<p class="login-subtitle">Entre com seu usuário abaixo para acessar seu controle financeiro</p>'+
-          (msgErro?'<div class="erro login-error">'+esc(msgErro)+'</div>':'')+
-          '<div class="login-field">'+
-            '<label for="login-usuario">Usuário</label>'+
-            '<input type="text" id="login-usuario" placeholder="Seu usuário" autocapitalize="off" autocorrect="off" autocomplete="username">'+
+      '<div class="lg">'+
+        '<aside class="lg-painel">'+
+          '<div class="lg-marca">'+
+            '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#F26A1B"/><rect x="7" y="17" width="4.5" height="8" rx="1.6" fill="#fff" opacity=".55"/><rect x="13.75" y="13" width="4.5" height="12" rx="1.6" fill="#fff" opacity=".8"/><rect x="20.5" y="8" width="4.5" height="17" rx="1.6" fill="#fff"/></svg>'+
+            'Financeiro'+
           '</div>'+
-          '<div class="login-field login-password">'+
-            '<label for="login-senha">Senha</label>'+
-            '<input type="password" id="login-senha" placeholder="Sua senha" autocomplete="current-password">'+
+          '<div class="lg-blocos" aria-hidden="true">'+blocosLogin()+'</div>'+
+          '<div class="lg-frase">'+
+            '<h2>Seu dinheiro,<br>mês a mês.</h2>'+
+            '<p>Contas fixas, cartões, IB Filmes, financiamentos e investimentos num só lugar.</p>'+
           '</div>'+
-          '<label class="login-lembrar"><input type="checkbox" id="login-lembrar"> Lembrar de mim</label>'+
-          '<button class="login-btn" id="login-btn">Entrar</button>'+
-        '</div>'+
+        '</aside>'+
+        '<main class="lg-lado">'+
+          '<form class="lg-form" id="login-form" novalidate>'+
+            '<h1>Entre na sua conta</h1>'+
+            '<p class="lg-sub">'+(loginGoogle?'Use sua conta Google ou seu usuário e senha.':'Use seu usuário e senha para ver o controle financeiro.')+'</p>'+
+            (msgErro?'<div class="lg-erro" role="alert">'+esc(msgErro)+'</div>':'')+
+            (loginGoogle?
+              '<a class="lg-google" id="login-google" href="/api/google-inicio">'+
+                '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>'+
+                'Continuar com o Google'+
+              '</a>'+
+              '<div class="lg-ou"><span>ou</span></div>'
+            :'')+
+            '<div class="lg-campo">'+
+              '<label for="login-usuario">Usuário</label>'+
+              '<div class="lg-input"><input type="text" id="login-usuario" placeholder="Seu usuário" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username"></div>'+
+            '</div>'+
+            '<div class="lg-campo">'+
+              '<label for="login-senha">Senha</label>'+
+              '<div class="lg-input com-olho"><input type="password" id="login-senha" placeholder="Sua senha" autocomplete="current-password">'+
+              '<button type="button" class="lg-olho" id="login-olho" aria-label="Mostrar senha">Mostrar</button></div>'+
+            '</div>'+
+            '<label class="lg-lembrar"><input type="checkbox" id="login-lembrar"> Lembrar de mim neste aparelho</label>'+
+            '<button type="submit" class="lg-btn" id="login-btn">Entrar</button>'+
+          '</form>'+
+        '</main>'+
       '</div>';
     var campoUsuario=document.getElementById('login-usuario');
     var campoSenha=document.getElementById('login-senha');
-    campoUsuario.focus();
-    campoUsuario.addEventListener('keydown',function(e){ if(e.key==='Enter') campoSenha.focus(); });
-    campoSenha.addEventListener('keydown',function(e){ if(e.key==='Enter') tentarLogin(); });
-    document.getElementById('login-btn').addEventListener('click',tentarLogin);
+    campoUsuario.value=usuarioAntes;
+    document.getElementById('login-lembrar').checked=lembrarAntes;
+    if(usuarioAntes) campoSenha.focus(); else if(!loginGoogle) campoUsuario.focus();
+    document.getElementById('login-olho').addEventListener('click',function(){
+      var mostrar=campoSenha.type==='password';
+      campoSenha.type=mostrar?'text':'password';
+      this.textContent=mostrar?'Ocultar':'Mostrar';
+      this.setAttribute('aria-label',mostrar?'Ocultar senha':'Mostrar senha');
+      campoSenha.focus();
+    });
+    document.getElementById('login-form').addEventListener('submit',function(e){ e.preventDefault(); tentarLogin(); });
+    var linkGoogle=document.getElementById('login-google');
+    if(linkGoogle) linkGoogle.addEventListener('click',function(){
+      // leva junto a escolha do "Lembrar de mim"
+      if(document.getElementById('login-lembrar').checked) linkGoogle.href='/api/google-inicio?lembrar=1';
+    });
+  }
+
+  // Mensagem de quem voltou do Google sem conseguir entrar (?login=...).
+  function msgRetornoGoogle(){
+    var m=/[?&]login=([a-z-]+)/.exec(location.search);
+    if(!m) return '';
+    history.replaceState(null,'',location.pathname);
+    return ({
+      'google-negado':'Essa conta Google não tem acesso. Entre com uma conta liberada ou com usuário e senha.',
+      'google-cancelado':'O login com o Google foi cancelado.',
+      'google-expirou':'O login com o Google demorou demais. Tente de novo.',
+      'google-off':'O login com o Google ainda não está ligado.',
+      'google-erro':'Não consegui entrar com o Google agora. Tente de novo.'
+    })[m[1]]||'';
   }
 
   async function tentarLogin(){
@@ -3481,7 +3524,7 @@
       var resp=await fetch('/api/session');
       var data=await resp.json().catch(function(){ return {}; });
       if(resp.ok){ usuarioLogado=data.usuario||null; loginLivre=!!data.livre; await iniciar(false); }
-      else telaLogin();
+      else{ loginGoogle=!!data.google; telaLogin(msgRetornoGoogle()); }
     }catch(e){ erroBoot(e); }
   })().catch(erroBoot);
 })();
