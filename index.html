@@ -814,15 +814,26 @@
       if(resp.status===404){ var e=new Error('not found'); e.notFound=true; throw e; }
       if(!resp.ok) throw new Error('Erro '+resp.status+' ao ler o servidor.');
       var data=await resp.json();
-      return {key:data.key, value:data.value};
+      return {key:data.key, value:data.value, version:data.version||0};
     },
-    set: async function(k,v){
+    // baseVersion (opcional): a versão que esta gravação está alterando.
+    // Se alguém salvou outra versão no meio do caminho, o servidor não
+    // grava e devolve {conflict:true, value, version} com o que está lá.
+    set: async function(k,v,baseVersion){
+      var corpo={value:v};
+      if(baseVersion!==undefined) corpo.baseVersion=baseVersion;
       var resp=await fetch('/api/kv?key='+encodeURIComponent(k),{
-        method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({value:v})
+        method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(corpo)
       });
       if(resp.status===401) semAuth();
+      if(resp.status===409){
+        var c=await resp.json();
+        return {key:k, conflict:true, value:c.value, version:c.version||0};
+      }
       if(!resp.ok) return null;
-      return {key:k, value:v};
+      var ok={};
+      try{ ok=await resp.json(); }catch(e){}
+      return {key:k, value:v, version:ok.version||0};
     },
     list: async function(prefix){
       var resp=await fetch('/api/kv?prefix='+encodeURIComponent(prefix||''));
@@ -918,8 +929,142 @@
   function keyMes(id){ return 'fin:mes:'+id; }
   // só "não existe" (404) vira null; qualquer outro erro (rede, 500, sessão) sobe,
   // pra nunca confundir falha temporária com "sem dados" e sobrescrever o que já existe
-  async function sget(k){ try{ var r=await window.storage.get(k); }catch(e){ if(e&&e.notFound) return null; throw e; } return r?JSON.parse(r.value):null; }
-  async function sset(k,v){ try{ var r=await window.storage.set(k,JSON.stringify(v)); if(!r) toast('Não consegui salvar. Tente de novo.'); return !!r; }catch(e){ toast('Não consegui salvar. Tente de novo.'); return false; } }
+  async function sget(k){
+    try{ var r=await window.storage.get(k); }catch(e){ if(e&&e.notFound) return null; throw e; }
+    if(!r) return null;
+    var obj=JSON.parse(r.value);
+    lembrarBase(k,obj,r.version,r.value);
+    return obj;
+  }
+
+  // ---- Salvamento sem apagar o do outro ----
+  // Cada objeto lido do servidor guarda "de qual versão veio" (e como ela
+  // era). Ao salvar, o app diz ao servidor qual versão está alterando; se
+  // outra pessoa salvou nesse meio-tempo, o servidor recusa (409) e manda o
+  // que está lá. Aí juntamos as duas alterações (o que você mudou + o que a
+  // outra pessoa mudou, item a item pelo id) e gravamos de novo.
+  var basesSalvas=new WeakMap();
+  function ehObj(x){ return x!==null&&typeof x==='object'&&!Array.isArray(x); }
+  function lembrarBase(k,obj,version,raw){
+    if(obj!==null&&typeof obj==='object') basesSalvas.set(obj,{key:k,version:version||0,raw:raw});
+  }
+  function baseDe(k,obj){
+    var b=(obj!==null&&typeof obj==='object')?basesSalvas.get(obj):null;
+    return (b&&b.key===k)?b:null;
+  }
+  function iguais(a,b){
+    if(a===b) return true;
+    if(a===undefined||b===undefined) return false;
+    return JSON.stringify(a)===JSON.stringify(b);
+  }
+  function listaComId(){
+    var achouItem=false;
+    for(var i=0;i<arguments.length;i++){
+      var a=arguments[i];
+      if(a===undefined||a===null) continue;
+      if(!Array.isArray(a)) return false;
+      for(var j=0;j<a.length;j++){ if(!ehObj(a[j])||a[j].id==null) return false; achouItem=true; }
+    }
+    return achouItem;
+  }
+  function porId(a){ var m={}; (a||[]).forEach(function(x){ m[x.id]=x; }); return m; }
+  // junção em três vias: base = como estava quando você abriu,
+  // local = como você deixou, servidor = como a outra pessoa deixou.
+  function mesclar(base,local,servidor){
+    if(iguais(local,servidor)) return local;
+    if(iguais(local,base)) return servidor;   // você não mexeu aqui
+    if(iguais(servidor,base)) return local;   // a outra pessoa não mexeu aqui
+    if(ehObj(local)&&ehObj(servidor)){
+      var b=ehObj(base)?base:{}, out={};
+      var chaves={};
+      Object.keys(local).concat(Object.keys(servidor)).forEach(function(c){ chaves[c]=1; });
+      Object.keys(chaves).forEach(function(c){
+        var r=mesclar(b[c],local[c],servidor[c]);
+        if(r!==undefined) out[c]=r;
+      });
+      return out;
+    }
+    if(Array.isArray(local)&&Array.isArray(servidor)&&listaComId(base,local,servidor)){
+      var mb=porId(Array.isArray(base)?base:[]), ml=porId(local), ms=porId(servidor), lista=[];
+      servidor.forEach(function(it){
+        var id=it.id;
+        if(ml[id]!==undefined){ lista.push(mesclar(mb[id],ml[id],it)); return; }
+        // você apagou: só some se a outra pessoa não editou o item
+        if(mb[id]!==undefined&&iguais(mb[id],it)) return;
+        lista.push(it);
+      });
+      local.forEach(function(it){
+        var id=it.id;
+        if(ms[id]!==undefined) return;
+        // a outra pessoa apagou: só some se você não editou o item
+        if(mb[id]!==undefined&&iguais(mb[id],it)) return;
+        lista.push(it);
+      });
+      return lista;
+    }
+    return local; // os dois mudaram o mesmo valor: vale o seu
+  }
+  // copia o resultado para dentro do objeto que o app já está usando,
+  // para as variáveis (mes, jobs, cfg…) continuarem apontando pra ele
+  function aplicarNoLugar(alvo,fonte){
+    if(Array.isArray(alvo)&&Array.isArray(fonte)){
+      var novos=fonte;
+      if(listaComId(alvo,fonte)){
+        var ma=porId(alvo);
+        novos=fonte.map(function(it){
+          var antigo=ma[it.id];
+          if(antigo&&ehObj(it)){ aplicarNoLugar(antigo,it); return antigo; }
+          return it;
+        });
+      }
+      alvo.length=0;
+      Array.prototype.push.apply(alvo,novos);
+      return;
+    }
+    Object.keys(alvo).forEach(function(c){ if(!(c in fonte)) delete alvo[c]; });
+    Object.keys(fonte).forEach(function(c){
+      var a=alvo[c], f=fonte[c];
+      if((ehObj(a)&&ehObj(f))||(Array.isArray(a)&&Array.isArray(f))) aplicarNoLugar(a,f);
+      else alvo[c]=f;
+    });
+  }
+  async function sset(k,v){
+    var falhou=function(){ toast('Não consegui salvar. Tente de novo.'); return false; };
+    var b=baseDe(k,v), valor=v, juntou=false;
+    try{
+      for(var tent=0;tent<5;tent++){
+        var raw=JSON.stringify(valor);
+        var r=await window.storage.set(k,raw,b?b.version:0);
+        if(!r) return falhou();
+        if(r.conflict){
+          var doServidor=r.value==null?undefined:JSON.parse(r.value);
+          var daBase=b?JSON.parse(b.raw):undefined;
+          var junto=mesclar(daBase,valor,doServidor);
+          if(junto===undefined) junto=valor; // a chave sumiu do servidor: grava a sua
+          if((ehObj(v)&&ehObj(junto))||(Array.isArray(v)&&Array.isArray(junto))){ aplicarNoLugar(v,junto); valor=v; }
+          else valor=junto;
+          b={key:k,version:r.version,raw:r.value==null?'null':r.value};
+          juntou=true;
+          continue;
+        }
+        lembrarBase(k,v,r.version,raw);
+        if(juntou) avisarJuncao();
+        return true;
+      }
+      return falhou();
+    }catch(e){ return falhou(); }
+  }
+  var avisoJuncao=null;
+  function avisarJuncao(){
+    // mostra (uma vez) que havia alteração de outra pessoa e redesenha a tela
+    clearTimeout(avisoJuncao);
+    avisoJuncao=setTimeout(function(){
+      toast('Salvo junto com uma alteração feita em outro aparelho.');
+      var ativo=document.activeElement;
+      if(ativo&&/^(INPUT|SELECT|TEXTAREA)$/.test(ativo.tagName)) return;
+      try{ render(); }catch(e){}
+    },50);
+  }
   async function slist(p){ var r=await window.storage.list(p); return (r&&r.keys)?r.keys:[]; }
 
   var cfg=null,mes=null,mesId=null,meses=[];
