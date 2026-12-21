@@ -99,13 +99,39 @@
   function faltamFin(f){ return Math.max((+f.total||0)-pagasFin(f),0); }
   function restaFin(f){ return faltamFin(f)*(+f.valor||0); }
 
+  // ---------- categoria automática pela descrição ----------
+  var REGRAS_CATEGORIA=[
+    ['Assinaturas',/netflix|spotify|amazon\s*prime|hbo\s*max|max\b|disney\+|paramount\+|globoplay|deezer|youtube\s*premium|apple\s*(music|tv\+|one)|icloud|google\s*one|assinatura/i],
+    ['Compras',/mercado\s*livre|amazon|shopee|aliexpress|shein|magalu|magazine luiza|marketplace/i],
+    ['Mercado',/supermercado|hipermercado|mercado\b|hortifruti|a[cç]ougue|sacol[ãa]o|atacad[ãa]o|atacarejo|carrefour|extra\b|assa[íi]|p[ãa]o de a[çc][úu]car|feira\b/i],
+    ['Alimentação',/ifood|rappi|uber\s*eats|restaurante|lanchonete|padaria|pizza|burger|mc\s*donald|habib|subway/i],
+    ['Combustível',/posto\b|combust[íi]vel|gasolina|etanol|[áa]lcool\b|diesel|shell|ipiranga|petrobras|ale\b/i],
+    ['Transporte',/uber|99app|99\s*pop|estacionamento|ped[áa]gio|metr[oô]|[ôo]nibus|passagem a[ée]rea|localiza|movida/i],
+    ['Saúde',/farm[áa]cia|drogaria|drogasil|pacheco|clínica|cl[ií]nica|hospital|laborat[oó]rio|exame|dentista|academia\b/i],
+    ['Vestuário',/renner|riachuelo|c&a|zara|calçado|cal[çc]ados|marisa|hering|sapataria/i],
+    ['Pets',/petz|cobasi|pet\s*shop|veterin[áa]rio|ra[çc][ãa]o/i],
+    ['Lazer',/cinema|ingresso|show\b|balada|parque|airbnb|booking\.com|hotel|pousada|bar\b|choperia/i],
+    ['Cursos',/curso\b|udemy|alura|hotmart|bootcamp|workshop|treinamento/i],
+    ['Educação',/faculdade|universidade|mensalidade escolar|material escolar/i],
+    ['Serviços',/claro|vivo\b|tim\b|internet\b|celular\b/i],
+    ['Impostos',/\bdas\b|imposto|irpf|inss|inpi|iptu|ipva/i],
+    ['Moradia',/aluguel|condom[íi]nio|energia\b|luz\b|[áa]gua\b|g[áa]s\b/i]
+  ];
+  function categoriaAuto(desc){
+    var d=String(desc||'');
+    for(var i=0;i<REGRAS_CATEGORIA.length;i++){ if(REGRAS_CATEGORIA[i][1].test(d)) return REGRAS_CATEGORIA[i][0]; }
+    return 'Outros';
+  }
+
+
   var Calc={
     parseNum:parseNum, arred2:arred2, proxId:proxId, antId:antId, somaMesesData:somaMesesData,
     detectaParcela:detectaParcela, nomeSemParcela:nomeSemParcela, parcelaDoTexto:parcelaDoTexto, parcelasFuturas:parcelasFuturas,
     chaveDesc:chaveDesc, mesmoGasto:mesmoGasto, gastoRepetido:gastoRepetido,
     totConta:totConta, pagamentosDoCartao:pagamentosDoCartao, totPagoCartao:totPagoCartao, faltaFatura:faltaFatura,
     recebidoJob:recebidoJob, abertoJob:abertoJob, statusJob:statusJob, totJobs:totJobs, resumoJobs:resumoJobs,
-    pagasFin:pagasFin, faltamFin:faltamFin, restaFin:restaFin
+    pagasFin:pagasFin, faltamFin:faltamFin, restaFin:restaFin,
+    categoriaAuto:categoriaAuto
   };
   if(typeof module!=='undefined'&&module.exports) module.exports=Calc;
   else raiz.Calc=Calc;
