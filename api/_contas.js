@@ -177,7 +177,15 @@ async function criarContaComConvite(codigo, dados) {
   return { usuario: rows[0].usuario, casa: rows[0].casa };
 }
 
+// Quem pode usar as funções que gastam os créditos da casa principal
+// (leitura de fatura por IA) ou abrem portas (convidar): só quem está na
+// casa principal. Convidados nunca.
+function ehPrincipal(sessao) {
+  return !!sessao && sessao.casa === CASA_PRINCIPAL;
+}
+
 module.exports = {
+  ehPrincipal,
   CASA_PRINCIPAL, PREFIXO_CASAS, garantirTabelas, chaveReal, chaveDaTela, chaveValida,
   normalizarCodigo, normalizarUsuario, usuarioAceito, contaPorUsuario, contaPorGoogle,
   criarConvite, listarConvites, cancelarConvite, conviteDisponivel, criarContaComConvite

@@ -2541,6 +2541,8 @@
     });
     h+='</div>';
 
+    // leitura por IA usa os créditos da conta principal: convidados não têm
+    if(contaPrincipal){
     h+='<section><div class="sec-head"><h2>Importar fatura</h2></div>';
     h+='<div class="import" id="painelImport">';
     h+='<p>Mande os prints da fatura e confira os gastos antes de lançar. Os prints não ficam salvos. Para lançar uma compra só, use o botão +.</p>';
@@ -2590,6 +2592,7 @@
     }
     h+='</div>';
     h+='</section>';
+    }
 
     return h;
   }
@@ -2982,7 +2985,7 @@
       for(var n=2;n<=24;n++) h+='<option value="'+n+'">'+n+'x (o valor acima é de cada parcela)</option>';
       h+='</select></div>';
       h+='<button type="button" class="addbtn largo" data-act="salvar-gasto">Lançar gasto</button>';
-      if(cartoes.length) h+='<button type="button" class="link-btn" data-act="ir-importar">Tem a fatura do cartão? Importe pelo print</button>';
+      if(cartoes.length&&contaPrincipal) h+='<button type="button" class="link-btn" data-act="ir-importar">Tem a fatura do cartão? Importe pelo print</button>';
     }else if(novoTipo==='fixa'){
       h+='<div class="field"><label for="nf-nome">Conta</label><input id="nf-nome" placeholder="Ex.: Internet" data-foco></div>';
       h+='<div class="field"><label for="nf-val">Valor</label><input id="nf-val" class="w-val valor-grande" placeholder="R$ 0,00"></div>';

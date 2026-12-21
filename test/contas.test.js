@@ -228,3 +228,12 @@ test('link para várias pessoas aceita até o limite e lista quem entrou', { ski
   const lista = (await chamar('convites', { cookie: helo })).corpo.convites.filter(function (x) { return x.codigo === codigo; })[0];
   assert.deepStrictEqual([lista.usos, lista.vagas, lista.pessoas], [2, 2, ['ana', 'bia']]);
 });
+
+test('convidado não usa a leitura de fatura por IA', { skip: pular }, async function () {
+  process.env.ANTHROPIC_API_KEY = '';
+  const r = await chamar('read-receipt', { cookie: davi, method: 'POST', body: {} });
+  assert.strictEqual(r.statusCode, 403);
+  // a conta principal passa dessa barreira (aqui para na falta de chave)
+  const h = await chamar('read-receipt', { cookie: helo, method: 'POST', body: {} });
+  assert.notStrictEqual(h.statusCode, 403);
+});

@@ -21,7 +21,7 @@ module.exports = async function handler(req, res) {
   }
   const s = exigirSessao(req, res);
   if (!s) return;
-  if (s.casa !== contas.CASA_PRINCIPAL) {
+  if (!contas.ehPrincipal(s)) {
     res.status(403).json({ error: 'Só a conta principal pode convidar.' });
     return;
   }
