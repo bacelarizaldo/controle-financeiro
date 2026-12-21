@@ -260,6 +260,7 @@
   .menu-avatar{width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:18px;font-weight:600;margin-bottom:10px}
   .menu-conta-nome{font-weight:600;color:var(--ink);margin-bottom:12px}
   .menu-secao-titulo{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:8px}
+  a.menu-item{text-decoration:none}
   .menu-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 8px;border:none;background:transparent;border-radius:var(--radius-sm);font-size:14px;color:var(--ink);cursor:pointer;font-family:inherit}
   .menu-item:hover{background:var(--paper)}
   .menu-item.perigo{color:var(--red);margin-top:10px;border-top:1px solid var(--rule-soft);padding-top:16px;border-radius:0}
@@ -3218,6 +3219,7 @@
     h+='<button class="menu-item" data-act="gerenciar-cartoes">Seus cartões</button>';
     h+='<button class="menu-item" data-act="atalho-sms">Lançar pelo SMS do banco</button>';
     h+='<button class="menu-item" data-act="renomear-empresa">'+(cfg.semEmpresa?'Ligar aba de empresa / trabalhos':'Nome da aba '+esc(nomeEmpresaCurto()))+'</button>';
+    if(!contaPrincipal&&loginGoogle) h+='<a class="menu-item" href="/api/google-inicio?ligar=1&amp;lembrar=1">Entrar também com o Google</a>';
     if(contaAdmin&&!(window.__loginLivre&&window.__loginLivre())) h+='<button class="menu-item" data-act="convidar">Convidar alguém</button>';
     h+='</div>';
     h+='<div class="menu-secao"><div class="menu-secao-titulo">Dados e backup</div>';
@@ -4698,6 +4700,8 @@
     return ({
       'google-negado':'Essa conta Google ainda não tem conta aqui. Se você recebeu um convite, toque em "Recebi um convite" lá embaixo ou abra o link do convite e escolha "Criar com o Google".',
       'convite-invalido':'Esse convite já foi usado ou venceu. Peça um novo link.',
+      'google-ligado':'Pronto! Agora você também entra com essa conta Google.',
+      'google-em-uso':'Essa conta Google já está ligada a outra conta do app.',
       'google-cancelado':'O login com o Google foi cancelado.',
       'google-expirou':'O login com o Google demorou demais. Tente de novo.',
       'google-off':'O login com o Google ainda não está ligado.',
@@ -4742,11 +4746,13 @@
       var resp=await fetch('/api/session');
       var data=await resp.json().catch(function(){ return {}; });
       if(resp.ok){
-        usuarioLogado=data.usuario||null; loginLivre=!!data.livre; contaPrincipal=data.principal!==false; contaAdmin=!!data.admin;
+        usuarioLogado=data.usuario||null; loginLivre=!!data.livre; contaPrincipal=data.principal!==false; contaAdmin=!!data.admin; loginGoogle=!!data.google;
+        var avisoVolta=msgRetornoGoogle();
         // já logado e abriu um link de convite: só limpa o endereço
         if(conviteAtual){ conviteAtual=null; history.replaceState(null,'',location.pathname); }
         guardarConvite(null);
         await iniciar(false);
+        if(avisoVolta) toast(avisoVolta);
       }
       else{ loginGoogle=!!data.google; telaLogin(msgRetornoGoogle()); }
     }catch(e){ erroBoot(e); }

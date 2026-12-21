@@ -125,7 +125,7 @@ test('Davi cria conta com convite e cai numa casa vazia', { skip: pular }, async
   assert.strictEqual((await kv.ler(davi, 'fin:config')).statusCode, 404);
   assert.deepStrictEqual((await kv.listar(davi, 'fin:')).corpo.keys, []);
   const sessao = await chamar('session', { cookie: davi });
-  assert.deepStrictEqual(sessao.corpo, { ok: true, usuario: 'davi', principal: false, admin: false });
+  assert.deepStrictEqual(sessao.corpo, { ok: true, usuario: 'davi', principal: false, admin: false, google: true });
   // convite usado não serve de novo
   const de2 = await chamar('cadastro', { method: 'POST', body: { convite: codigo, usuario: 'outro', senha: 'senha-do-outro' } });
   assert.strictEqual(de2.statusCode, 400);
@@ -201,7 +201,7 @@ test('Google: e-mail novo com convite cria conta; depois entra sem convite', { s
   const novo = await viaGoogle('davi.produtora@gmail.com', codigo);
   assert.strictEqual(novo.headers.location, '/');
   const c1 = cookieDe(novo);
-  assert.deepStrictEqual((await chamar('session', { cookie: c1 })).corpo, { ok: true, usuario: 'davi.produtora', principal: false, admin: false });
+  assert.deepStrictEqual((await chamar('session', { cookie: c1 })).corpo, { ok: true, usuario: 'davi.produtora', principal: false, admin: false, google: true });
   await kv.gravar(c1, 'fin:config', { dono: 'davi-google' });
   const deNovo = await viaGoogle('davi.produtora@gmail.com');
   const c2 = cookieDe(deNovo);
@@ -241,4 +241,32 @@ test('só o login do Izaldo convida e usa a leitura por IA', { skip: pular }, as
   assert.strictEqual((await chamar('convites', { cookie: iza, method: 'POST' })).statusCode, 200);
   assert.strictEqual((await chamar('session', { cookie: helo })).corpo.admin, false);
   assert.strictEqual((await chamar('session', { cookie: iza })).corpo.admin, true);
+});
+
+test('conta criada com senha liga o Google e depois entra por ele', { skip: pular }, async function () {
+  const b = function (o) { return Buffer.from(JSON.stringify(o)).toString('base64url'); };
+  const tokenDe = function (email) { return b({}) + '.' + b({ iss: 'https://accounts.google.com', aud: process.env.GOOGLE_CLIENT_ID, email, email_verified: true, exp: Math.floor(Date.now() / 1000) + 300 }) + '.x'; };
+  async function google(email, sessaoCookie, ligar) {
+    global.fetch = async function () { return { ok: true, json: async function () { return { id_token: tokenDe(email) }; } }; };
+    const ini = await chamar('google-inicio', { cookie: sessaoCookie, query: ligar ? { ligar: '1' } : {} });
+    const sc = ini.headers['set-cookie'];
+    const estado = /fin_google=([^;]+)/.exec(sc[0])[1];
+    let cookie = 'fin_google=' + estado + (/fin_ligar=1/.test(sc[2]) ? '; fin_ligar=1' : '') + (sessaoCookie ? '; ' + sessaoCookie : '');
+    const res = resFalso();
+    await api('google-retorno')({ query: { code: 'c', state: estado }, headers: { host: 'app.exemplo.com', cookie } }, res);
+    return res;
+  }
+  // davi (criado com senha) tenta o Google sem ligar: não entra
+  assert.strictEqual((await google('davi.pessoal@gmail.com')).headers.location, '/?login=google-negado');
+  // liga a partir da própria conta
+  assert.strictEqual((await google('davi.pessoal@gmail.com', davi, true)).headers.location, '/?login=google-ligado');
+  const entrou = await google('davi.pessoal@gmail.com');
+  assert.strictEqual(entrou.headers.location, '/');
+  const c = cookieDe(entrou);
+  assert.strictEqual((await chamar('session', { cookie: c })).corpo.usuario, 'davi');
+  // Google já usado por outra conta, ou o do Izaldo: recusado
+  assert.strictEqual((await google('davi.produtora@gmail.com', davi, true)).headers.location, '/?login=google-em-uso');
+  assert.strictEqual((await google('izaldo@gmail.com', davi, true)).headers.location, '/?login=google-em-uso');
+  // a casa principal não liga Google por aqui (sem cookie de ligar)
+  assert.strictEqual((await google('outro@gmail.com', helo, true)).headers.location, '/?login=google-negado');
 });

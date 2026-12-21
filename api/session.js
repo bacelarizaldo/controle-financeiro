@@ -9,7 +9,7 @@ module.exports = async function handler(req, res) {
   let s = null;
   try { s = sessao(req); } catch (e) { s = null; }
   if (!loginObrigatorio()) { res.status(200).json({ ok: true, usuario: s ? s.usuario : null, livre: true, principal: !s || s.casa === CASA_PRINCIPAL, admin: !s || s.casa === CASA_PRINCIPAL }); return; }
-  if (s) res.status(200).json({ ok: true, usuario: s.usuario, principal: s.casa === CASA_PRINCIPAL, admin: ehAdmin(s) });
+  if (s) res.status(200).json({ ok: true, usuario: s.usuario, principal: s.casa === CASA_PRINCIPAL, admin: ehAdmin(s), google: googleConfigurado() });
   // google: a tela de entrada só mostra o botão do Google quando ele está configurado
   else res.status(401).json({ ok: false, google: googleConfigurado() });
 };

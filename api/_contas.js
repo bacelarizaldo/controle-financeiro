@@ -193,7 +193,23 @@ function ehAdmin(sessao) {
     usuariosAdmin().indexOf(String(sessao.usuario).toLowerCase()) > -1;
 }
 
+// Liga uma conta Google a uma conta criada por convite (quem criou com
+// usuário e senha e depois quer entrar pelo Google). Devolve 'ok' ou
+// 'em-uso' (esse Google já é de outra conta).
+async function ligarGoogle(usuario, email) {
+  await garantirTabelas();
+  try {
+    const { rows } = await sql`UPDATE usuarios SET google_email = ${String(email).toLowerCase()}
+      WHERE usuario = ${normalizarUsuario(usuario)} RETURNING usuario`;
+    return rows.length ? 'ok' : 'sem-conta';
+  } catch (e) {
+    if (e && e.code === '23505') return 'em-uso';
+    throw e;
+  }
+}
+
 module.exports = {
+  ligarGoogle,
   ehAdmin,
   CASA_PRINCIPAL, PREFIXO_CASAS, garantirTabelas, chaveReal, chaveDaTela, chaveValida,
   normalizarCodigo, normalizarUsuario, usuarioAceito, contaPorUsuario, contaPorGoogle,
