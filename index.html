@@ -2381,7 +2381,7 @@
     h+='</nav>';
     h+='<div class="wrap">';
     h+= vista==='jobs' ? viewJobs() : (vista==='cartoes' ? viewCartoes() : (vista==='financ' ? viewFinanc() : (vista==='invest' ? viewInvest() : (vista==='resumo' ? viewResumo() : viewMes()))));
-    h+='<div class="rodape">Seus dados ficam salvos só para você e continuam aqui quando voltar. Ainda assim, baixe o CSV de vez em quando — é o seu backup.</div></div>';
+    h+='<div class="rodape">Seus dados ficam guardados no servidor e aparecem igual em qualquer aparelho em que vocês entrarem. Para ter uma cópia sua, baixe de vez em quando o backup completo no menu.</div></div>';
     h+=menuLateralHTML();
     document.getElementById('app').innerHTML=h;
     aplicarTeclados();
