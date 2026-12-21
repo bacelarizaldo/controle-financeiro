@@ -11,6 +11,9 @@ process.env.GOOGLE_EMAILS = JSON.stringify({ 'Heloisa@Gmail.com': 'heloisa' });
 const inicio = require('../api/google-inicio');
 const retorno = require('../api/google-retorno');
 const { autenticado } = require('../api/_auth');
+const contas = require('../api/_contas');
+// Sem banco nestes testes: nenhum e-mail tem conta criada por convite.
+contas.contaPorGoogle = async function () { return null; };
 
 function resFalso() {
   const r = { statusCode: 200, headers: {}, ended: false };
@@ -74,7 +77,7 @@ test('e-mail liberado entra e recebe o cookie de sessão', async function () {
   assert.strictEqual(autenticado({ headers: { cookie: 'fin_session=' + valor } }), 'heloisa');
 });
 
-test('e-mail fora da lista é recusado', async function () {
+test('e-mail fora da lista e sem convite é recusado', async function () {
   googleResponde(Object.assign({}, tokenBom, { email: 'outra@gmail.com' }));
   const { estado } = await comecar(false);
   const res = await voltar(estado, estado);

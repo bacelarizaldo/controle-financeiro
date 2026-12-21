@@ -42,3 +42,12 @@ Depois: **Deployments → ⋯ → Redeploy**.
   sessão dura 60 dias; desmarcado, 12 horas.
 - Links de prévia da Vercel têm outro endereço; o Google só aceita os
   endereços cadastrados no passo 1, então nas prévias use usuário e senha.
+
+## Contas separadas (convidados)
+
+Quem não está em `GOOGLE_EMAILS` só entra pelo Google se já tiver uma conta
+criada por convite (menu → Convidar alguém). Enquanto o app do Google estiver
+em **modo Teste**, o e-mail do convidado também precisa estar em Google Cloud →
+APIs e serviços → Tela de consentimento OAuth → **Usuários de teste**. Sem
+isso, o Google recusa a pessoa antes de ela chegar ao app. O convidado pode
+sempre criar a conta com usuário e senha, sem depender do Google.
