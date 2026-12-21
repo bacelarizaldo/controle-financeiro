@@ -8,7 +8,7 @@
     "bcryptjs": "^2.4.3"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test --test-concurrency=1"
   },
   "devDependencies": {
     "pg": "^8.23.1"

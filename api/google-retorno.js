@@ -5,11 +5,11 @@
 //   casa nova e vazia.
 // Qualquer problema volta para a tela de entrada com um código curto em
 // ?login=, que a tela transforma em mensagem.
-const { cookieLogin, usuariosPrincipais } = require('./_auth');
+const { cookieLogin, usuariosPrincipais, sessao } = require('./_auth');
 const contas = require('./_contas');
 const {
   googleConfigurado, emailsLiberados, cookieEstadoApagar, estadoConfere, emailDoCodigo,
-  cookieConviteApagar, conviteDoCookie, usuarioDoEmail
+  cookieConviteApagar, conviteDoCookie, usuarioDoEmail, cookieLigarApagar, querLigar
 } = require('./_google');
 
 function voltar(res, cookies, destino) {
@@ -45,7 +45,7 @@ async function criarPeloGoogle(convite, email) {
 
 module.exports = async function handler(req, res) {
   const q = req.query || {};
-  const apagar = [cookieEstadoApagar(), cookieConviteApagar()];
+  const apagar = [cookieEstadoApagar(), cookieConviteApagar(), cookieLigarApagar()];
   if (!googleConfigurado()) return voltar(res, apagar, '/?login=google-off');
   if (q.error) return voltar(res, apagar, '/?login=google-cancelado');
   if (!q.code || !estadoConfere(req, q.state)) return voltar(res, apagar, '/?login=google-expirou');
@@ -58,6 +58,23 @@ module.exports = async function handler(req, res) {
     return voltar(res, apagar, '/?login=google-erro');
   }
   if (!email) return voltar(res, apagar, '/?login=google-negado');
+
+  // Ligando o Google a uma conta de convite já logada: grava o e-mail nela.
+  if (querLigar(req)) {
+    let s = null;
+    try { s = sessao(req); } catch (e) { s = null; }
+    if (!s || s.casa === contas.CASA_PRINCIPAL) return voltar(res, apagar, '/?login=google-expirou');
+    try {
+      let dePrincipal = false;
+      try { dePrincipal = !!emailsLiberados()[email]; } catch (e) {}
+      if (dePrincipal) return voltar(res, apagar, '/?login=google-em-uso');
+      const r = await contas.ligarGoogle(s.usuario, email);
+      return voltar(res, apagar, r === 'ok' ? '/?login=google-ligado' : '/?login=google-em-uso');
+    } catch (e) {
+      console.error('Ligar Google:', e.message);
+      return voltar(res, apagar, '/?login=google-erro');
+    }
+  }
 
   let conta = null;
   try {

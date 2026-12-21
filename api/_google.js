@@ -73,6 +73,19 @@ function conviteDoCookie(req) {
   return lerCookie(req, COOKIE_CONVITE);
 }
 
+// "Entrar também com o Google": quem já está logado (conta criada por
+// convite) liga o Google à própria conta. Cookie curto, como o do convite.
+const COOKIE_LIGAR = 'fin_ligar';
+function cookieLigar() {
+  return COOKIE_LIGAR + '=1; HttpOnly; Secure; SameSite=Lax; Path=/api; Max-Age=' + (MINUTOS_ESTADO * 60);
+}
+function cookieLigarApagar() {
+  return COOKIE_LIGAR + '=; HttpOnly; Secure; SameSite=Lax; Path=/api; Max-Age=0';
+}
+function querLigar(req) {
+  return lerCookie(req, COOKIE_LIGAR) === '1';
+}
+
 // Usuário para uma conta nova criada pelo Google: a parte do e-mail antes
 // do @, só com letras/números/ponto/hífen.
 function usuarioDoEmail(email) {
@@ -136,5 +149,6 @@ async function emailDoCodigo(req, codigo) {
 
 module.exports = {
   googleConfigurado, emailsLiberados, novoEstado, cookieEstado, cookieEstadoApagar,
-  estadoConfere, urlGoogle, emailDoCodigo, cookieConvite, cookieConviteApagar, conviteDoCookie, usuarioDoEmail
+  estadoConfere, urlGoogle, emailDoCodigo, cookieConvite, cookieConviteApagar, conviteDoCookie, usuarioDoEmail,
+  cookieLigar, cookieLigarApagar, querLigar
 };
