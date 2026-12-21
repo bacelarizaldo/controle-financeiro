@@ -12,8 +12,11 @@ async function garantirTabela() {
   await sql`CREATE TABLE IF NOT EXISTS kv (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    version BIGINT NOT NULL DEFAULT 1
   )`;
+  // Tabelas criadas antes do controle de versão ganham a coluna aqui.
+  await sql`ALTER TABLE kv ADD COLUMN IF NOT EXISTS version BIGINT NOT NULL DEFAULT 1`;
   tabelaPronta = true;
 }
 
@@ -34,12 +37,12 @@ module.exports = async function handler(req, res) {
         res.status(400).json({ error: 'key ausente' });
         return;
       }
-      const { rows } = await sql`SELECT value FROM kv WHERE key = ${key}`;
+      const { rows } = await sql`SELECT value, version FROM kv WHERE key = ${key}`;
       if (!rows.length) {
         res.status(404).json({ error: 'not found' });
         return;
       }
-      res.status(200).json({ key, value: rows[0].value });
+      res.status(200).json({ key, value: rows[0].value, version: Number(rows[0].version) });
       return;
     }
 
@@ -58,9 +61,41 @@ module.exports = async function handler(req, res) {
         res.status(413).json({ error: 'Valor grande demais.' });
         return;
       }
-      await sql`INSERT INTO kv (key, value, updated_at) VALUES (${key}, ${valor}, now())
-                ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`;
-      res.status(200).json({ ok: true });
+      // Gravação condicional (evita que um salvamento apague o do outro):
+      // quem manda baseVersion diz "estou alterando a versão N". Se no
+      // banco já houver outra versão (alguém salvou no meio do caminho),
+      // nada é gravado e a resposta 409 devolve o valor atual, para o app
+      // juntar as duas alterações e tentar de novo.
+      // baseVersion 0 = "essa chave ainda não existe".
+      // Sem baseVersion (importar backup, migração antiga), grava direto.
+      const temBase = req.body && Object.prototype.hasOwnProperty.call(req.body, 'baseVersion');
+      if (!temBase) {
+        const { rows } = await sql`INSERT INTO kv (key, value, updated_at, version) VALUES (${key}, ${valor}, now(), 1)
+                  ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now(), version = kv.version + 1
+                  RETURNING version`;
+        res.status(200).json({ ok: true, version: Number(rows[0].version) });
+        return;
+      }
+      const base = Number(req.body.baseVersion);
+      if (!Number.isInteger(base) || base < 0) {
+        res.status(400).json({ error: 'baseVersion inválida' });
+        return;
+      }
+      const { rows: gravou } = base === 0
+        ? await sql`INSERT INTO kv (key, value, updated_at, version) VALUES (${key}, ${valor}, now(), 1)
+                    ON CONFLICT (key) DO NOTHING RETURNING version`
+        : await sql`UPDATE kv SET value = ${valor}, updated_at = now(), version = version + 1
+                    WHERE key = ${key} AND version = ${base} RETURNING version`;
+      if (gravou.length) {
+        res.status(200).json({ ok: true, version: Number(gravou[0].version) });
+        return;
+      }
+      const { rows: atual } = await sql`SELECT value, version FROM kv WHERE key = ${key}`;
+      res.status(409).json({
+        error: 'conflito',
+        value: atual.length ? atual[0].value : null,
+        version: atual.length ? Number(atual[0].version) : 0
+      });
       return;
     }
 
