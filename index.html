@@ -1102,6 +1102,10 @@
   .folha-info dd{margin:2px 0 0;font-weight:650}
   .receb-largo{display:flex;gap:8px;align-items:center}
   .receb-largo .addbtn{height:48px;flex:none}
+  .folha .receb-largo input[type=date]{flex:1 1 0;min-width:0;width:100%;max-width:none}
+  .folha .field-row input[type=date]{width:100%;min-width:0;max-width:none}
+  .filtro-tipos.dois-tipos{grid-template-columns:repeat(3,minmax(0,1fr))}
+  @media(max-width:620px){.filtro-tipos.dois-tipos{grid-template-columns:repeat(2,minmax(0,1fr))}.filtro-tipos.dois-tipos .ft-todos{grid-column:1/-1}}
   .seg-largo{display:flex;width:100%}
   .seg-largo .seg-btn{flex:1;height:40px;font-size:14px}
   .folha .seg-largo[aria-label="O que lançar"] .seg-btn[aria-pressed="true"]{background:var(--ink);color:var(--card)}
@@ -1370,7 +1374,7 @@
 <script>
 (function(){
   // cálculos puros ficam em calculos.js (testados em test/)
-  var parseNum=Calc.parseNum, arred2=Calc.arred2, proxId=Calc.proxId, antId=Calc.antId, somaMesesData=Calc.somaMesesData, detectaParcela=Calc.detectaParcela, nomeSemParcela=Calc.nomeSemParcela, parcelaDoTexto=Calc.parcelaDoTexto, parcelasFuturas=Calc.parcelasFuturas, chaveDesc=Calc.chaveDesc, mesmoGasto=Calc.mesmoGasto, gastoRepetido=Calc.gastoRepetido, totConta=Calc.totConta, pagamentosDoCartao=Calc.pagamentosDoCartao, totPagoCartao=Calc.totPagoCartao, faltaFatura=Calc.faltaFatura, recebidoJob=Calc.recebidoJob, abertoJob=Calc.abertoJob, statusJob=Calc.statusJob, totJobs=Calc.totJobs, resumoJobs=Calc.resumoJobs, pagasFin=Calc.pagasFin, faltamFin=Calc.faltamFin, restaFin=Calc.restaFin;
+  var parseNum=Calc.parseNum, arred2=Calc.arred2, proxId=Calc.proxId, antId=Calc.antId, somaMesesData=Calc.somaMesesData, detectaParcela=Calc.detectaParcela, nomeSemParcela=Calc.nomeSemParcela, parcelaDoTexto=Calc.parcelaDoTexto, parcelasFuturas=Calc.parcelasFuturas, chaveDesc=Calc.chaveDesc, mesmoGasto=Calc.mesmoGasto, gastoRepetido=Calc.gastoRepetido, totConta=Calc.totConta, pagamentosDoCartao=Calc.pagamentosDoCartao, totPagoCartao=Calc.totPagoCartao, faltaFatura=Calc.faltaFatura, recebidoJob=Calc.recebidoJob, abertoJob=Calc.abertoJob, statusJob=Calc.statusJob, parcelasTrabalho=Calc.parcelasTrabalho, totJobs=Calc.totJobs, resumoJobs=Calc.resumoJobs, pagasFin=Calc.pagasFin, faltamFin=Calc.faltamFin, restaFin=Calc.restaFin;
   var BRL=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
   function money(n){ return BRL.format(n||0); }
   var valoresOcultos=false;
@@ -1890,7 +1894,16 @@
   }
 
   var TIPOS=[{id:'recorrente',rot:'Recorrente'},{id:'avulso',rot:'Avulso'},{id:'freela',rot:'Freela'}];
-  function tipoJob(j){ return TIPOS.filter(function(t){return t.id===j.tipo;})[0]?j.tipo:'avulso'; }
+  // Nos logins da Heloisa só existem Recorrente (contrato anual) e Avulso (honorários
+  // em quantas parcelas precisar). Freela antigo aparece como avulso; o dado não muda.
+  var USUARIOS_AVULSO_PARCELADO=['heloisa','heloisamontenegroadv'];
+  function avulsoParcelado(){
+    var u=window.__usuarioLogado&&window.__usuarioLogado();
+    return USUARIOS_AVULSO_PARCELADO.indexOf(String(u||'').toLowerCase())>-1;
+  }
+  function tiposJob(){ return avulsoParcelado()?TIPOS.filter(function(t){return t.id!=='freela';}):TIPOS; }
+  function tipoJob(j){ return tiposJob().filter(function(t){return t.id===j.tipo;})[0]?j.tipo:'avulso'; }
+  function rotParcela(j){ return j.parcelas>1?'parcela '+j.parcela+' de '+j.parcelas:''; }
   function rotTipo(id){ var t=TIPOS.filter(function(x){return x.id===id;})[0]; return t?t.rot:'Avulso'; }
 
   // ---------- faturamento ----------
@@ -1947,8 +1960,8 @@
 
     h+='<section><div class="sec-head"><h2>Trabalhos do mês</h2></div>';
     if(doMes.length){
-      h+='<div class="filtro-tipos" role="group" aria-label="Filtrar por tipo">';
-      [{id:'todos',rot:'Todos'}].concat(TIPOS).forEach(function(t){
+      h+='<div class="filtro-tipos'+(tiposJob().length===2?' dois-tipos':'')+'" role="group" aria-label="Filtrar por tipo">';
+      [{id:'todos',rot:'Todos'}].concat(tiposJob()).forEach(function(t){
         var l=t.id==='todos'?doMes:doMes.filter(function(j){return tipoJob(j)===t.id;});
         var v=l.reduce(function(a,j){return a+(+j.valor||0);},0);
         h+='<button class="ft-card ft-'+t.id+'" data-ftipo="'+t.id+'" aria-pressed="'+(filtroTipo===t.id)+'"'+(l.length||t.id==='todos'?'':' disabled')+'>'+
@@ -1983,12 +1996,12 @@
         var grupo=tipoJob(j)==='recorrente'?'rec':'outros';
         if(temRec&&temOutros&&grupo!==grupoAtual){
           grupoAtual=grupo;
-          h+='<div class="dia-cab">'+(grupo==='rec'?'Recorrentes':'Avulsos e freelas')+'</div>';
+          h+='<div class="dia-cab">'+(grupo==='rec'?'Recorrentes':(avulsoParcelado()?'Avulsos':'Avulsos e freelas'))+'</div>';
         }
         totOrc+=tot; totRec+=rec; totFal+=ab;
         h+='<button type="button" class="job-card lin-'+tipoJob(j)+recem(j.id)+'" data-abrir="job" data-id="'+j.id+'">';
         h+='<span class="jc-l1"><span class="jc-nome">'+esc(j.cliente)+'</span><span class="jc-val val">'+moneyExib(tot)+'</span></span>';
-        h+='<span class="jc-l2"><span class="tipo-tag">'+esc(rotTipo(tipoJob(j)))+' · '+esc(dataCurta(j.data||j.mes+'-01'))+'</span><span class="chip '+st.k+'">'+st.rot+'</span></span>';
+        h+='<span class="jc-l2"><span class="tipo-tag">'+esc(rotTipo(tipoJob(j)))+(rotParcela(j)?' · '+rotParcela(j):'')+' · '+esc(dataCurta(j.data||j.mes+'-01'))+'</span><span class="chip '+st.k+'">'+st.rot+'</span></span>';
         h+='<span class="progresso job-prog" aria-hidden="true"><span class="progresso-fill" style="width:'+pct+'%"></span></span>';
         h+='<span class="jc-l3">'+(rec?moneyExib(rec)+' recebido':'Nada recebido ainda')+(ab>0.004?' · falta '+moneyExib(ab):'')+'</span>';
         h+='</button>';
@@ -3072,19 +3085,44 @@
       h+='<button type="button" class="addbtn largo" data-act="add-fixa">Adicionar conta fixa</button>';
     }else{
       h+='<div class="field"><label for="nj-cli">Cliente ou projeto</label><input id="nj-cli" placeholder="Ex.: Natura · campanha" data-foco></div>';
-      h+='<div class="field"><label for="nj-val">Valor do orçamento</label><input id="nj-val" class="w-val valor-grande" placeholder="R$ 0,00"></div>';
+      h+='<div class="field"><label for="nj-val" id="nj-val-rot">Valor do orçamento</label><input id="nj-val" class="w-val valor-grande" placeholder="R$ 0,00"></div>';
       h+='<input type="hidden" id="nj-tipo" value="'+esc(tipoNovoJob)+'">';
       h+='<div class="field"><label>Tipo</label><div class="seg seg-largo job-tipos" role="group" aria-label="Tipo do trabalho">';
-      [['avulso','Avulso'],['recorrente','Recorrente'],['freela','Freela']].forEach(function(t){
+      [['avulso','Avulso'],['recorrente','Recorrente'],['freela','Freela']].filter(function(t){ return t[0]!=='freela'||!avulsoParcelado(); }).forEach(function(t){
         h+='<button type="button" class="seg-btn t-'+t[0]+'" data-act="nj-tipo" data-tipo="'+t[0]+'" aria-pressed="'+(tipoNovoJob===t[0])+'">'+t[1]+'</button>';
       });
       h+='</div></div>';
-      h+='<div class="field"><label for="nj-data">Data</label><input id="nj-data" type="date" value="'+esc(dataPadrao())+'"></div>';
+      if(avulsoParcelado()){
+        h+='<div class="field-row"><div class="field" id="nj-parc-campo"'+(tipoNovoJob==='avulso'?'':' hidden')+'><label for="nj-parc">Parcelas</label><select id="nj-parc"><option value="1">Uma vez só</option>';
+        for(var np=2;np<=60;np++) h+='<option value="'+np+'">'+np+' parcelas</option>';
+        h+='</select></div>';
+        h+='<div class="field"><label for="nj-data" id="nj-data-rot">Data</label><input id="nj-data" type="date" value="'+esc(dataPadrao())+'"></div></div>';
+        h+='<p class="folha-nota" id="nj-previa" aria-live="polite" hidden></p>';
+      }else{
+        h+='<div class="field"><label for="nj-data">Data</label><input id="nj-data" type="date" value="'+esc(dataPadrao())+'"></div>';
+      }
       h+='<p class="folha-nota" id="nj-nota"'+(tipoNovoJob==='recorrente'?'':' hidden')+'>Recorrente é lançado deste mês até dezembro.</p>';
       h+='<button type="button" class="addbtn largo" data-act="add-job">Adicionar trabalho</button>';
     }
     return h;
   }
+
+  // trabalho novo em parcelas: ajusta os nomes dos campos e mostra quando começa,
+  // quando termina e quanto dá no total antes de salvar
+  function atualizarPreviaParcelas(){
+    var sel=document.getElementById('nj-parc'); if(!sel) return;
+    var avulso=document.getElementById('nj-tipo').value==='avulso';
+    var n=avulso?+sel.value:1, data=document.getElementById('nj-data').value, v=parseNum(document.getElementById('nj-val').value);
+    document.getElementById('nj-parc-campo').hidden=!avulso;
+    document.getElementById('nj-val-rot').textContent=n>1?'Valor de cada parcela':'Valor do orçamento';
+    document.getElementById('nj-data-rot').textContent=n>1?'Primeira parcela':'Data';
+    var previa=document.getElementById('nj-previa');
+    previa.hidden=!(n>1&&data);
+    if(previa.hidden) return;
+    var ps=parcelasTrabalho(data,n);
+    previa.textContent='Uma por mês, de '+dataCompleta(ps[0].data)+' a '+dataCompleta(ps[n-1].data)+'.'+(v?' Total: '+money(v*n)+'.':'');
+  }
+  function dataCompleta(d){ return dataCurta(d)+'/'+d.slice(0,4); }
 
   function botaoApagar(tipo,id,rot){
     return '<button type="button" class="ghost perigo largo" data-del="'+tipo+'" data-id="'+id+'">'+rot+'</button>';
@@ -3125,12 +3163,16 @@
       titulo='Trabalho · '+rotTipo(tipoJob(it));
       var stj=statusJob(it), ab=abertoJob(it);
       h+=campoTxt('Cliente ou projeto','data-nomeedit="job" data-id="'+it.id+'"',it.cliente);
-      h+='<div class="field"><label>Orçamento</label><input class="inline-val valor-grande" data-jedit="valor" data-id="'+it.id+'" value="'+money(it.valor)+'"></div>';
+      h+='<div class="field"><label>'+(it.parcelas>1?'Valor desta parcela':'Orçamento')+'</label><input class="inline-val valor-grande" data-jedit="valor" data-id="'+it.id+'" value="'+money(it.valor)+'"></div>';
       h+='<div class="field"><label for="receb-'+it.id+'">Recebido até agora</label><div class="receb receb-largo"><input id="receb-'+it.id+'" class="inline-val valor-grande" data-receb="'+it.id+'" value="'+(it.recebido?money(it.recebido):'')+'" placeholder="R$ 0,00">';
       h+='<button type="button" class="addbtn" data-act="confirmar-receb" data-id="'+it.id+'">Salvar</button></div></div>';
       if(ab>0.004) h+='<button type="button" class="ghost largo" data-act="receber-tudo" data-id="'+it.id+'">Recebi tudo ('+money(it.valor)+')</button>';
-      h+='<dl class="folha-info"><div><dt>Falta receber</dt><dd class="val">'+money(ab)+'</dd></div><div><dt>Situação</dt><dd><span class="chip '+stj.k+'">'+stj.rot+'</span></dd></div></dl>';
-      h+='<div class="field"><label>Tipo</label><select data-jedit="tipo" data-id="'+it.id+'">'+TIPOS.map(function(t){return '<option value="'+t.id+'"'+(tipoJob(it)===t.id?' selected':'')+'>'+t.rot+'</option>';}).join('')+'</select></div>';
+      if(avulsoParcelado()&&tipoJob(it)==='avulso'){
+        h+='<div class="field"><label for="jdata-'+it.id+'">Data</label><div class="receb receb-largo"><input type="date" id="jdata-'+it.id+'" value="'+esc(it.data||it.mes+'-01')+'">';
+        h+='<button type="button" class="addbtn sec" data-act="salvar-data-job" data-id="'+it.id+'">Mudar data</button></div></div>';
+      }
+      h+='<dl class="folha-info">'+(it.parcelas>1?'<div><dt>Parcela</dt><dd>'+it.parcela+' de '+it.parcelas+'</dd></div>':'')+'<div><dt>Falta receber</dt><dd class="val">'+money(ab)+'</dd></div><div><dt>Situação</dt><dd><span class="chip '+stj.k+'">'+stj.rot+'</span></dd></div></dl>';
+      h+='<div class="field"><label>Tipo</label><select data-jedit="tipo" data-id="'+it.id+'">'+tiposJob().map(function(t){return '<option value="'+t.id+'"'+(tipoJob(it)===t.id?' selected':'')+'>'+t.rot+'</option>';}).join('')+'</select></div>';
       h+=botaoApagar('job',it.id,'Apagar trabalho');
     }
     return {titulo:titulo,corpo:h};
@@ -3222,7 +3264,7 @@
       var futurosJ=jx.grupo?jobs.filter(function(x){return x.grupo===jx.grupo&&x.mes>jx.mes&&!recebidoJob(x);}):[];
       var escJ='mes';
       if(futurosJ.length){
-        escJ=await perguntarOpcoes('Apagar '+jx.cliente+'?','Esse trabalho é recorrente. Apagar só de '+nomeMesCurto(jx.mes)+' ou também '+(futurosJ.length===1?'do próximo mês':'dos '+futurosJ.length+' próximos meses')+'?',
+        escJ=await perguntarOpcoes('Apagar '+jx.cliente+'?','Esse trabalho é '+(jx.parcelas>1?'parcelado':'recorrente')+'. Apagar só de '+nomeMesCurto(jx.mes)+' ou também '+(futurosJ.length===1?'do próximo mês':'dos '+futurosJ.length+' próximos meses')+'?',
           [{r:'futuro',rot:'Este e os próximos'},{r:'mes',rot:'Só '+nomeMesCurto(jx.mes),sec:true},{r:'cancelar',rot:'Cancelar',sec:true}]);
         if(!escJ||escJ==='cancelar') return;
       }
@@ -3410,6 +3452,7 @@
     var lista=el?[el]:document.querySelectorAll('textarea.rev-desc');
     for(var i=0;i<lista.length;i++){ lista[i].style.height='auto'; lista[i].style.height=lista[i].scrollHeight+'px'; }
   }
+  ['input','change'].forEach(function(e){ document.addEventListener(e,function(ev){ if(ev.target&&/^nj-(val|parc|data)$/.test(ev.target.id)) atualizarPreviaParcelas(); }); });
   document.addEventListener('input',function(ev){ if(ev.target&&ev.target.classList&&ev.target.classList.contains('rev-desc')) ajustarDescRev(ev.target); });
   window.addEventListener('resize',function(){ ajustarDescRev(); });
 
@@ -3927,6 +3970,7 @@
       form.querySelectorAll('.seg-btn').forEach(function(b){ b.setAttribute('aria-pressed',String(b===t)); });
       document.getElementById('nj-tipo').value=tipoNovoJob;
       var notaJ=document.getElementById('nj-nota'); if(notaJ) notaJ.hidden=tipoNovoJob!=='recorrente';
+      atualizarPreviaParcelas();
       return;
     }
     if(t.dataset.act==='resumo-cat'){ var cr=t.dataset.cat; catResumoAberta=(catResumoAberta===cr)?null:cr; render(); return; }
@@ -4024,10 +4068,38 @@
         toast(cli+' lançado em '+n+' meses.');
         return;
       }
+      var selParc=document.getElementById('nj-parc'), nParc=selParc&&tj==='avulso'?+selParc.value:1;
+      if(nParc>1){
+        var grupoP=uid(), novas=parcelasTrabalho(dj,nParc).map(function(p){
+          return {id:uid(),grupo:grupoP,cliente:cli,tipo:tj,mes:p.mes,data:p.data,valor:vj,recebido:0,parcela:p.parcela,parcelas:p.parcelas};
+        });
+        jobs=jobs.concat(novas);
+        await sset(KEY_JOBS,jobs); folha=null; marcarRecem(novas[0].id); render();
+        toast(cli+' lançado em '+nParc+' parcelas, de '+nomeMes(novas[0].mes)+' a '+nomeMes(novas[nParc-1].mes)+'.');
+        return;
+      }
       var novoJ={id:uid(),cliente:cli,tipo:tj,mes:mj,data:dj,valor:vj,recebido:0};
       jobs.push(novoJ);
       await sset(KEY_JOBS,jobs); folha=null; marcarRecem(novoJ.id); render();
       toast('Trabalho '+cli+' de '+money(vj)+' adicionado'+(mj!==mesId?' em '+nomeMesCurto(mj):'')+'.'); return;
+    }
+    if(act==='salvar-data-job'){
+      var jd=jobs.filter(function(x){return x.id===t.dataset.id;})[0], campoJ=document.getElementById('jdata-'+t.dataset.id);
+      var novaD=campoJ&&campoJ.value;
+      if(!jd||!novaD||novaD===jd.data) return;
+      var proximas=jd.parcelas>1?jobs.filter(function(x){return x.grupo===jd.grupo&&x.parcela>jd.parcela&&!recebidoJob(x);}):[];
+      var escD='mes';
+      if(proximas.length){
+        escD=await perguntarOpcoes('Mudar a parcela '+jd.parcela+' para '+dataCompleta(novaD)+'?','As parcelas seguintes ainda não recebidas podem acompanhar, uma por mês a partir dessa data.',
+          [{r:'futuro',rot:'Esta e as próximas'},{r:'mes',rot:'Só esta parcela',sec:true},{r:'cancelar',rot:'Cancelar',sec:true}]);
+        if(!escD||escD==='cancelar') return;
+      }
+      (escD==='futuro'?[jd].concat(proximas):[jd]).forEach(function(x){
+        x.data=x===jd?novaD:somaMesesData(novaD,x.parcela-jd.parcela); x.mes=x.data.slice(0,7);
+      });
+      if(!await sset(KEY_JOBS,jobs)) return;
+      folha=null; render();
+      toast(jd.cliente+': data mudada para '+dataCompleta(novaD)+(escD==='futuro'?', e as próximas acompanharam.':'.')); return;
     }
     if(act==='add-financ'){
       var nfi=document.getElementById('nfi-nome').value.trim();
@@ -4262,7 +4334,7 @@
         var futuros=jx.grupo?jobs.filter(function(x){return x.grupo===jx.grupo&&x.mes>jx.mes&&!recebidoJob(x);}):[];
         if(futuros.length){
           var esc2=await perguntarEscopo('Novo valor de '+jx.cliente+': '+money(vjn),
-            'Valer só para '+nomeMesCurto(jx.mes)+', ou também para '+(futuros.length===1?'o próximo mês':'os '+futuros.length+' próximos meses')+' desse recorrente? Meses anteriores não mudam.');
+            'Valer só para '+nomeMesCurto(jx.mes)+', ou também para '+(futuros.length===1?'o próximo mês':'os '+futuros.length+' próximos meses')+' desse '+(jx.parcelas>1?'trabalho':'recorrente')+'? Meses anteriores não mudam.');
           if(esc2==='futuro'){
             futuros.forEach(function(x){ x.valor=vjn; });
             await sset(KEY_JOBS,jobs); render();

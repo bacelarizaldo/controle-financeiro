@@ -87,6 +87,13 @@
     if(r+0.005<(+j.valor||0)) return {k:'apagar',rot:'Parcial'};
     return {k:'pago',rot:'Recebido'};
   }
+  // trabalho avulso dividido em n parcelas mensais a partir da primeira data.
+  // Conta sempre da primeira: dia 31 vira 28 em fevereiro e volta a 31 em março.
+  function parcelasTrabalho(data,n){
+    var out=[];
+    for(var i=0;i<n;i++){ var d=somaMesesData(data,i); out.push({parcela:i+1,parcelas:n,mes:d.slice(0,7),data:d}); }
+    return out;
+  }
   function totJobs(lista){ return lista.reduce(function(a,j){return a+(+j.valor||0);},0); }
   // total faturado, já recebido e ainda a receber de uma lista de jobs
   function resumoJobs(lista){
@@ -129,7 +136,7 @@
     detectaParcela:detectaParcela, nomeSemParcela:nomeSemParcela, parcelaDoTexto:parcelaDoTexto, parcelasFuturas:parcelasFuturas,
     chaveDesc:chaveDesc, mesmoGasto:mesmoGasto, gastoRepetido:gastoRepetido,
     totConta:totConta, pagamentosDoCartao:pagamentosDoCartao, totPagoCartao:totPagoCartao, faltaFatura:faltaFatura,
-    recebidoJob:recebidoJob, abertoJob:abertoJob, statusJob:statusJob, totJobs:totJobs, resumoJobs:resumoJobs,
+    recebidoJob:recebidoJob, abertoJob:abertoJob, statusJob:statusJob, parcelasTrabalho:parcelasTrabalho, totJobs:totJobs, resumoJobs:resumoJobs,
     pagasFin:pagasFin, faltamFin:faltamFin, restaFin:restaFin,
     categoriaAuto:categoriaAuto
   };
