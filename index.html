@@ -1557,7 +1557,24 @@
       else alvo[c]=f;
     });
   }
-  async function sset(k,v){
+  // Troca o conteúdo de uma lista salva (jobs, financ, investimentos) sem criar
+  // outra: a versão de origem está presa ao array, e um array novo iria para o
+  // servidor sem ela. Aí a junção não sabe o que foi apagado e devolve o item.
+  function trocarLista(lista,nova){
+    var itens=nova.slice(); lista.length=0;
+    Array.prototype.push.apply(lista,itens);
+    return lista;
+  }
+  // Um salvamento por vez em cada chave: o seguinte só sai quando o anterior
+  // voltou com a versão nova, senão dois seguidos pareceriam dois aparelhos.
+  var filaSalvar={}, salvosAteAgora=0;
+  function sset(k,v){
+    salvosAteAgora++;
+    var vez=(filaSalvar[k]||Promise.resolve()).then(function(){ return gravar(k,v); });
+    filaSalvar[k]=vez;
+    return vez;
+  }
+  async function gravar(k,v){
     var falhou=function(){ toast('Não consegui salvar. Tente de novo.'); return false; };
     var b=baseDe(k,v), valor=v, juntou=false;
     try{
@@ -3212,7 +3229,7 @@
       if(posL<0) return;
       var itL=lista[posL], mesDoItem=mesId;
       mes[chaveL]=lista.filter(function(x){return x.id!==id;});
-      await salvar();
+      if(!await salvar()){ mes[chaveL]=lista; render(); return; }
       rotulo=(tp==='lanc'?(itL.tipo==='estorno'?'Estorno':'Gasto'):'Pagamento')+' apagado.';
       desfazer=async function(){
         var alvo=mesDoItem===mesId?mes:await sget(keyMes(mesDoItem)); if(!alvo) return;
@@ -3232,8 +3249,9 @@
         if(!escopo||escopo==='cancelar') return;
       }
       var mesDoItem2=mesId, removidosFuturo=[], tplPos=-1;
-      mes[chave]=mes[chave].filter(function(x){return x.id!==id;});
-      await salvar();
+      var antesF=mes[chave];
+      mes[chave]=antesF.filter(function(x){return x.id!==id;});
+      if(!await salvar()){ mes[chave]=antesF; render(); return; }
       if(escopo==='futuro'&&tpl){
         tplPos=cfg[listaT].indexOf(tpl);
         cfg[listaT]=cfg[listaT].filter(function(x){return x!==tpl;});
@@ -3269,20 +3287,21 @@
         if(!escJ||escJ==='cancelar') return;
       }
       var tirarJ=[jx].concat(escJ==='futuro'?futurosJ:[]);
-      jobs=jobs.filter(function(x){return tirarJ.indexOf(x)<0;});
-      await sset(KEY_JOBS,jobs);
+      var idsJ=tirarJ.map(function(x){return x.id;}), antesJ=jobs.slice();
+      trocarLista(jobs,jobs.filter(function(x){return idsJ.indexOf(x.id)<0;}));
+      if(!await sset(KEY_JOBS,jobs)){ trocarLista(jobs,antesJ); render(); return; }
       rotulo=jx.cliente+' apagado'+(tirarJ.length>1?' de '+tirarJ.length+' meses.':'.');
       desfazer=async function(){
         var ids={}; jobs.forEach(function(x){ids[x.id]=1;});
-        jobs=jobs.concat(tirarJ.filter(function(x){return !ids[x.id];}));
+        trocarLista(jobs,jobs.concat(tirarJ.filter(function(x){return !ids[x.id];})));
         await sset(KEY_JOBS,jobs);
       };
     }else if(tp==='financ'||tp==='invest'){
       var nomeLista=tp==='financ'?'financ':'investimentos';
       var arr=tp==='financ'?financ:investimentos, posF=arr.findIndex(function(x){return x.id===id;}); if(posF<0) return;
-      var itF=arr[posF];
-      if(tp==='financ'){ financ=financ.filter(function(x){return x.id!==id;}); await sset(KEY_FIN,financ); }
-      else{ investimentos=investimentos.filter(function(x){return x.id!==id;}); await sset(KEY_INVEST,investimentos); }
+      var itF=arr[posF], antesA=arr.slice();
+      trocarLista(arr,arr.filter(function(x){return x.id!==id;}));
+      if(!await sset(tp==='financ'?KEY_FIN:KEY_INVEST,arr)){ trocarLista(arr,antesA); render(); return; }
       rotulo=(tp==='financ'?itF.nome:(itF.tipo==='acao'?(itF.ticker||''):itF.nome))+' apagado.';
       desfazer=async function(){
         if(nomeLista==='financ'){ if(!financ.some(function(x){return x.id===itF.id;})) financ.splice(Math.min(posF,financ.length),0,itF); await sset(KEY_FIN,financ); }
@@ -3475,7 +3494,7 @@
     document.body.appendChild(t); setTimeout(function(){ t.remove(); },acao?6500:2800);
   }
 
-  async function salvar(){ await sset(keyMes(mesId),mes); }
+  async function salvar(){ return await sset(keyMes(mesId),mes); }
 
   // janela simples com um campo de texto; devolve o texto (sem espaços nas
   // pontas) ou null se a pessoa cancelar
@@ -3920,10 +3939,18 @@
     if(jx&&btn) btn.classList.toggle('pendente',Math.abs(parseNum(el.value)-(+jx.recebido||0))>=0.005);
   });
 
+  // Lançar espera o servidor antes de fechar a folha; um segundo toque no botão
+  // nesse meio-tempo lançaria tudo de novo.
+  var ACOES_LANCAR=['salvar-gasto','add-fixa','add-job','add-financ','add-invest','confirmar-import'], lancando=false;
   document.addEventListener('click',async function(ev){
     var t=ev.target.closest&&ev.target.closest('button'); if(!t) return;
     var app=document.getElementById('app'); if(!app||!app.contains(t)) return;
-
+    if(ACOES_LANCAR.indexOf(t.dataset.act)<0){ await tratarToque(t); return; }
+    if(lancando) return;
+    lancando=true;
+    try{ await tratarToque(t); }finally{ lancando=false; }
+  });
+  async function tratarToque(t){
     if(t.dataset.abrir){ abrirFolha({tipo:t.dataset.abrir,id:t.dataset.id}); return; }
     if(t.dataset.act==='fechar-folha'){ fecharFolha(); return; }
     if(t.dataset.act==='novo'){
@@ -4182,7 +4209,7 @@
     if(act==='gerenciar-cartoes'){ menuAberto=false; render(); await gerenciarCartoes(); return; }
     if(act==='atalho-sms'){ menuAberto=false; render(); abrirAtalhoSms(); return; }
     if(act==='convidar'){ menuAberto=false; render(); abrirConvites(); return; }
-  });
+  }
 
   function soImagens(lista){
     return Array.prototype.slice.call(lista||[]).filter(function(f){ return /^image\/(jpeg|png|webp)$/.test(f.type); });
@@ -4431,7 +4458,7 @@
   async function corrigirSeedJobs(){
     var flag=await sget('fin:jobs_seed_v2');
     if(flag) return;
-    jobs=jobs.filter(function(j){ return j.grupo!=='seed-izaldo' && j.grupo!=='seed-helo'; });
+    trocarLista(jobs,jobs.filter(function(j){ return j.grupo!=='seed-izaldo' && j.grupo!=='seed-helo'; }));
     var valores={'2026-01':9900,'2026-02':18900,'2026-03':1500,'2026-04':14600,'2026-05':13150,'2026-06':14000,'2026-07':15750,'2026-08':12500};
     Object.keys(valores).forEach(function(id){
       jobs.push({id:uid(),grupo:'seed-total',cliente:'Faturamento do mês',tipo:'avulso',mes:id,data:id+'-01',valor:valores[id],recebido:0});
@@ -4489,7 +4516,11 @@
     if(document.querySelector('.escopo-ov')||imp.carregando||(imp.itens&&imp.itens.length)) return;
     sincronizando=true;
     try{
+      // se algo foi salvo durante a leitura, o que veio pode ser de antes disso
+      var salvosAntes=salvosAteAgora;
+      for(var pend in filaSalvar) await filaSalvar[pend];
       var c2=await sget(KEY_CFG), m2=await sget(keyMes(mesId)), j2=await sget(KEY_JOBS);
+      if(salvosAteAgora!==salvosAntes) return;
       if(c2&&c2.versao===VERSAO) cfg=c2;
       if(m2) mes=m2;
       if(j2) jobs=j2;
