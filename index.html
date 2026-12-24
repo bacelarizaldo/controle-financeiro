@@ -1931,7 +1931,7 @@
     h+='<button class="arrow" data-nav="prox" aria-label="Próximo mês">›</button>';
     h+='</div><button type="button" class="toolbtn renomear-emp" data-act="renomear-empresa" aria-label="Trocar o nome desta aba">Renomear</button></div>';
 
-    h+='<div class="hero hero-jobs">'+botaoOlho()+'<div class="hero-label">Faturamento da produtora em '+esc(nomeMesCurto(mesId))+'</div>';
+    h+='<div class="hero hero-jobs">'+botaoOlho()+'<div class="hero-label">Faturamento da empresa em '+esc(nomeMesCurto(mesId))+'</div>';
     h+='<div class="hero-num">'+moneyExib(totMes)+'</div>';
     h+='<div class="hero-sub">'+(doMes.length?(doMes.length+(doMes.length===1?' trabalho fechado neste mês.':' trabalhos fechados neste mês.')):'Nenhum trabalho neste mês ainda.')+'</div>';
     h+='<div class="hero-grid">';
@@ -4102,7 +4102,7 @@
     if(act==='renomear-empresa'){
       menuAberto=false; render();
       var ligando=!!cfg.semEmpresa;
-      var novoNome=await pedirTexto(ligando?'Ligar a aba de empresa':'Nome desta aba','É onde ficam os trabalhos e o faturamento da sua empresa ou produtora.',nomeEmpresa(),40);
+      var novoNome=await pedirTexto(ligando?'Ligar a aba de empresa':'Nome desta aba','É onde ficam os trabalhos e o faturamento da sua empresa.',nomeEmpresa(),40);
       if(novoNome==null||(novoNome===nomeEmpresa()&&!ligando)) return;
       cfg.nomeEmpresa=novoNome; cfg.semEmpresa=false; await sset(KEY_CFG,cfg); render(); toast(ligando?'Aba '+novoNome+' ligada.':'Aba renomeada para '+novoNome+'.'); return;
     }
@@ -4518,7 +4518,7 @@
       h+='<label class="ob-rot" for="ob-apelido">Como você quer ser chamado?</label><input class="ob-in" id="ob-apelido" type="text" maxlength="30" placeholder="Seu nome" value="'+esc(onb.apelido)+'">';
       h+='<div class="ob-rot">Você recebe por trabalhos, freelas ou tem uma empresa?</div>';
       h+='<div class="ob-seg"><button type="button" data-ob-emp="1" aria-pressed="'+(onb.temEmpresa===true)+'">Sim</button><button type="button" data-ob-emp="0" aria-pressed="'+(onb.temEmpresa===false)+'">Não</button></div>';
-      if(onb.temEmpresa) h+='<label class="ob-rot" for="ob-empresa">Nome da empresa ou produtora</label><input class="ob-in" id="ob-empresa" type="text" maxlength="40" placeholder="Ex.: Davi Produções" value="'+esc(onb.empresa)+'"><p class="ob-nota">Ela ganha uma aba própria, para lançar cada trabalho e ver o faturamento do mês.</p>';
+      if(onb.temEmpresa) h+='<label class="ob-rot" for="ob-empresa">Nome da empresa</label><input class="ob-in" id="ob-empresa" type="text" maxlength="40" placeholder="Ex.: Davi Produções" value="'+esc(onb.empresa)+'"><p class="ob-nota">Ela ganha uma aba própria, para lançar cada trabalho e ver o faturamento do mês.</p>';
     }else if(p.id==='fim'){
       var conta=function(n,um,varios){ return n+' '+(n===1?um:varios); };
       h+='<h1>Tudo pronto'+(onb.apelido?', '+esc(onb.apelido):'')+'!</h1>';
