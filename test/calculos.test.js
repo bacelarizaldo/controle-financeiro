@@ -134,6 +134,12 @@ test('resumoJobs: recebido a mais num job abate o que falta de outro (comportame
   assert.equal(jobs.reduce((a, j) => a + C.abertoJob(j), 0), 1000);
 });
 
+test('parcelasTrabalho: uma por mês, vira o ano e respeita o fim do mês', () => {
+  assert.deepEqual(C.parcelasTrabalho('2026-12-31', 4).map((p) => p.data), ['2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31']);
+  assert.deepEqual(C.parcelasTrabalho('2027-01-10', 5)[4], { parcela: 5, parcelas: 5, mes: '2027-05', data: '2027-05-10' });
+  assert.equal(C.parcelasTrabalho('2027-01-10', 12)[11].mes, '2027-12');
+});
+
 // ---------- financiamentos e números ----------
 test('financiamento: parcelas que faltam e saldo restante', () => {
   const f = { total: 48, pagas: 12, valor: 850 };
