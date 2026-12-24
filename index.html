@@ -4073,7 +4073,8 @@
         var grupoP=uid(), novas=parcelasTrabalho(dj,nParc).map(function(p){
           return {id:uid(),grupo:grupoP,cliente:cli,tipo:tj,mes:p.mes,data:p.data,valor:vj,recebido:0,parcela:p.parcela,parcelas:p.parcelas};
         });
-        jobs=jobs.concat(novas);
+        // no mesmo array: um array novo perderia a versão lida do servidor (ver sset)
+        Array.prototype.push.apply(jobs,novas);
         await sset(KEY_JOBS,jobs); folha=null; marcarRecem(novas[0].id); render();
         toast(cli+' lançado em '+nParc+' parcelas, de '+nomeMes(novas[0].mes)+' a '+nomeMes(novas[nParc-1].mes)+'.');
         return;
